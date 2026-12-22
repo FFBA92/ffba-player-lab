@@ -746,7 +746,7 @@ const filtres=(b,l,plus)=>{const f=lire(b),u=k=>[...new Set(l.map(e=>e[k]))].sor
 const carteEx=e=>`<button class="carte li" data-a="exo" data-v="${esc(e.id)}" style="width:100%"><span class="g"><b style="font:700 17px/1.25 var(--t)">${A$(e.n)}</b><br><span class="mu">${esc(e.ss||e.t)} · ${esc(e.m)} min · ${NVX[e.lv]}</span><br><span class="tag" style="margin-top:6px">${SK[e.sk[0]].n}</span>${e.phys?` <span class="tag">${ic('shield','s')}Avec un coach</span>`:''}${e.auteur?` <span class="tag d">Ajouté par ${esc(e.auteur)}</span>`:''}</span>${ic('dr')}</button>`;
 const listeEx=(l,f)=>{const g=f.fa&&f.fa!=='tout'&&!f.ss&&!f.q?rubDe(l):null;return`<section class="bloc" id="liste"><h2>${l.length} exercice${l.length>1?'s':''}${f.fa&&FAM[f.fa]?' · '+FAM[f.fa].n:''}</h2>${l.length?'':'<div class="carte"><p>Aucun exercice avec ces choix. Enlève un filtre.</p></div>'}${g?g.map(r=>`<h3 style="margin:20px 0 10px">${esc(r)}</h3><div class="cols d">${l.filter(e=>(e.ss||'Ajoutés par les coachs')===r).map(carteEx).join('')}</div>`).join(''):`<div class="cols d">${l.map(carteEx).join('')}</div>`}</section>`};
 const actif=f=>!!(f.fa||f.q||f.t||f.k||f.n||f.s||f.l||f.moi);
-const ligneTir=(x,nom,sup)=>`<div class="li" style="border-bottom:1px solid #F0E9DA;padding:8px 0"><span class="g pt"><b>${nom?esc((exo(S,x.ex)||{n:'Exercice retiré'}).n)+'<br>':''}</b><span class="mu">${fr(x.date)} · ${ZON[x.z]||''}</span></span><b>${esc(x.r)} sur ${esc(x.a)} · ${pct(x.r,x.a)} %</b>${sup?`<button class="x" data-a="tirsup" data-v="${esc(x.k)}" aria-label="Supprimer ce score">${ic('trash','s')}</button>`:''}</div>`;
+const ligneTir=(x,nom,sup)=>`<div class="li" style="border-bottom:1px solid #F0E9DA;padding:8px 0"><span class="g pt"><b>${nom?esc((exo(S,x.ex)||{n:x.ex==='libre'?'Tirs libres':'Exercice retiré'}).n)+'<br>':''}</b><span class="mu">${fr(x.date)} · ${ZON[x.z]||''}</span></span><b>${esc(x.r)} sur ${esc(x.a)} · ${pct(x.r,x.a)} %</b>${sup?`<button class="x" data-a="tirsup" data-v="${esc(x.k)}" aria-label="Supprimer ce score">${ic('trash','s')}</button>`:''}</div>`;
 function blocTirs(P){const L=(P.tirs||[]).slice().reverse(),Z=parZone(P);if(!L.length)return`<p class="mu">${V.mode==='coach'?"Ce joueur n'a pas encore noté de tirs.":"Ouvre un exercice de tir et note tes tirs réussis et tentés : ton pourcentage s'affichera ici."}</p>`;
  return(Z.length?`<p class="mu pt">Sur les 28 derniers jours.</p>${Z.map(x=>{const p=pct(x.n.r,x.n.a),q=x.av.a?pct(x.av.r,x.av.a):null;return`<div class="barre"><span>${ZON[x.z]}</span><b>${x.n.r} sur ${x.n.a} · ${p} %</b><div class="jauge"><i style="width:${p}%"></i></div>${q===null?'':`<span class="mu pt" style="grid-column:1/-1">Les 28 jours d'avant : ${q} %</span>`}</div>`}).join('')}`:'<p class="mu">Aucun tir noté sur les 28 derniers jours.</p>')+`<h4 style="margin-top:20px">Derniers scores</h4>${L.slice(0,5).map(x=>ligneTir(x,1)).join('')}`}
 function carteTirs(e,P){const L=(P.tirs||[]).filter(x=>x.ex===e.id).reverse(),j=V.mode==='joueur';if(!j&&!L.length)return'';
@@ -855,10 +855,12 @@ function vPlan(){const P=P0(),L=planDe(P);return`<div class="plein k" role="dial
 
 /* ---------- ACTIONS ---------- */
 let mode='';
+// Les écrans du joueur. joueur.js les complète et choisit les onglets.
+const VUES={profil:vProfil,match:vMatch,analyse:vAnalyse,semaine:vSemaine,exos:vExos,inner:vInner,progres:vProgres};
 function render(haut){const y=window.scrollY,ae=document.activeElement,id=ae&&ae.dataset&&ae.dataset.a?`[data-a="${ae.dataset.a}"]`+['b','v','k','i'].map(k=>ae.dataset[k]!==undefined?`[data-${k}="${CSS.escape(ae.dataset[k])}"]`:'').join(''):ae&&ae.id&&ae.id!=='app'?'#'+CSS.escape(ae.id):null;
  if(V.mode==='joueur'&&!S.players[S.cur])V.mode='accueil';
  document.body.className=V.mode==='joueur'?'j':V.mode==='coach'?'staff':'';
- app.innerHTML=V.mode==='accueil'?vAccueil():V.mode==='coach'?vStaff():cadre({profil:vProfil,match:vMatch,analyse:vAnalyse,semaine:vSemaine,exos:vExos,inner:vInner,progres:vProgres}[V.tab]());
+ app.innerHTML=V.mode==='accueil'?vAccueil():V.mode==='coach'?vStaff():cadre(vueDe(V.tab)());
  insec(app);app.querySelectorAll('.onglets .on').forEach(og=>{og.parentNode.scrollLeft=og.offsetLeft-og.parentNode.offsetLeft-40});window.scrollTo(0,haut?0:y);if(id&&!V.sur){const e=app.querySelector(id);if(e)e.focus({preventScroll:true})}}
 let avant=null;
 function ouvrir(f,h){const o=sur.querySelector('.feu,.plein'),y=o?o.scrollTop:0,deja=!!V.sur;if(!deja)avant=document.activeElement;V.sur=f;sur.innerHTML=h||f();insec(sur);document.body.style.overflow='hidden';app.inert=true;const n=sur.querySelector('.feu,.plein');if(n){n.scrollTop=deja?y:0;if(!deja){const b=n.querySelector('[data-a=fermer]');if(b)b.focus({preventScroll:true})}}}
@@ -1146,6 +1148,10 @@ ACT.copiercode=async v=>{const i=INV.find(x=>x.code===v);if(!i)return;const t=`B
 ACT.supcode=v=>confirmer('Supprimer ce code ?',"Il ne pourra plus servir à créer un accès.",'supcode2','Supprimer',v);
 ACT.supcode2=async v=>{fermer();const{error}=await SB.from('invitations').delete().eq('code',v).is('utilise_par',null).is('utilise_le',null);if(error)return toast("Le code n'a pas été supprimé.");INV=INV.filter(x=>x.code!==v);render()};
 
+</script>
+<!-- L'espace joueur simplifié : chargé avant le démarrage -->
+<script src="joueur.js"></script>
+<script>
 /* ---------- Démarrage ---------- */
 if(window.supabase&&CFG.url&&CFG.cle&&!/COLLE/.test(CFG.url+CFG.cle)){
  SB=window.supabase.createClient(CFG.url,CFG.cle);
