@@ -856,7 +856,7 @@ function vPlan(){const P=P0(),L=planDe(P);return`<div class="plein k" role="dial
 /* ---------- ACTIONS ---------- */
 let mode='';
 // Les écrans du joueur. joueur.js les complète et choisit les onglets.
-const VUES={profil:vProfil,match:vMatch,analyse:vAnalyse,semaine:vSemaine,exos:vExos,inner:vInner,progres:vProgres};
+const VUES={profil:()=>vProfil(),match:()=>vMatch(),analyse:()=>vAnalyse(),semaine:()=>vSemaine(),exos:()=>vExos(),inner:()=>vInner(),progres:()=>vProgres()};
 function render(haut){const y=window.scrollY,ae=document.activeElement,id=ae&&ae.dataset&&ae.dataset.a?`[data-a="${ae.dataset.a}"]`+['b','v','k','i'].map(k=>ae.dataset[k]!==undefined?`[data-${k}="${CSS.escape(ae.dataset[k])}"]`:'').join(''):ae&&ae.id&&ae.id!=='app'?'#'+CSS.escape(ae.id):null;
  if(V.mode==='joueur'&&!S.players[S.cur])V.mode='accueil';
  document.body.className=V.mode==='joueur'?'j':V.mode==='coach'?'staff':'';

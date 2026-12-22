@@ -126,7 +126,7 @@ function vPlus(){return tetiere('Plus','')+`<div class="in" style="margin-top:-5
  <button class="lien" data-a="aide" data-v="${esc(id)}">Je n'ai pas compris, je demande à mon coach</button><details><summary>${ic('bas','s')}En savoir plus</summary><p><b>Objectif.</b> ${A$(e.obj)}</p>${e.err?`<p style="margin-top:8px"><b>À éviter.</b> ${A$(e.err)}</p>`:''}<p style="margin-top:8px"><b>Plus facile.</b> ${A$(e.fac)}</p><p style="margin-top:8px"><b>Plus dur.</b> ${A$(e.dur)}</p></details>`)}}
 
 /* ---------- Écrans ---------- */
-Object.assign(VUES,{jour:vJour,semaine:vSemaineSimple,carnet:vCarnetJ,progres:vProgresJ,detail:vProgres,coach:vCoachJ,plus:vPlus,match:()=>V.d&&V.form==='match'&&V.neufm&&!V.complet?vMatchCourt():V.d&&V.form==='match'?vSaisie():vCarnetJ()});
+Object.assign(VUES,{jour:vJour,semaine:vSemaineSimple,carnet:vCarnetJ,progres:vProgresJ,detail:()=>vProgres(),coach:vCoachJ,plus:vPlus,match:()=>V.d&&V.form==='match'&&V.neufm&&!V.complet?vMatchCourt():V.d&&V.form==='match'?vSaisie():vCarnetJ()});
 const vueDe=t=>VUES[t]||(volet(t)||{}).vue||vJour;
 
 /* ---------- Actions ---------- */
