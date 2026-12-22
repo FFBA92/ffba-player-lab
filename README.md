@@ -1,0 +1,10 @@
+# FFBA Player Lab (version avec comptes)
+
+- `index.html` : l'application (reprise de la maquette de l'agence + connexion, codes d'invitation, questions au coach).
+- `config.js` : adresse et clé publique du projet Supabase, à remplir.
+- `supabase/schema.sql` : la base de données et ses règles de sécurité, à coller une fois dans Supabase.
+- `vendor/supabase.js` : bibliothèque Supabase (version 2.119.2), servie avec le site.
+- `img/` : les photos.
+
+Rôles : un coach voit tous les joueurs, leurs données, progressions, résultats d'exercices et questions.
+Un académicien ne voit que son espace. Les comptes se créent uniquement avec un code d'invitation (onglet « Accès » de l'espace coach).
