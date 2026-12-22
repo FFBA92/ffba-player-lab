@@ -1180,6 +1180,8 @@ ACT.supcode2=async v=>{fermer();const{error}=await SB.from('invitations').delete
 <!-- Chargés avant le démarrage : une session déjà ouverte en a besoin tout de suite -->
 <script src="prive.js"></script>
 <script src="mental.js"></script>
+<script src="video-atelier.js"></script>
+<script src="video.js"></script>
 <script>
 /* ---------- Démarrage ---------- */
 if(window.supabase&&CFG.url&&CFG.cle&&!/COLLE/.test(CFG.url+CFG.cle)){
@@ -1194,7 +1196,5 @@ if(window.supabase&&CFG.url&&CFG.cle&&!/COLLE/.test(CFG.url+CFG.cle)){
 render(1);
 
 </script>
-<script src="video-atelier.js"></script>
-<script src="video.js"></script>
 </body>
 </html>
