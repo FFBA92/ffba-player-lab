@@ -51,3 +51,7 @@ function blocPros(){const auj=today(),
 function vPros(){return hero('Calendrier des pros',`Saison ${SAISON_PROS}. Choisis un match, regarde un joueur à ton poste.`)+`<div class="in"><div class="bloc cols d">${blocPros()}</div><p class="note">${ic('info')}<span>Payant : demande toujours à tes parents avant de t'abonner. Les résumés sur YouTube sont gratuits.</span></p></div>`}
 // Même contenu dans l'espace coach.
 function vProsCoach(){return`<h1 style="margin:10px 0 16px">Calendrier des pros</h1><div class="cols d">${blocPros()}</div>`}
+
+// Déclaration pour le menu à cinq onglets (rangé dans « Plus »). Sans effet tant que ce menu n'est pas en ligne.
+window.PL_VOLETS=window.PL_VOLETS||[];
+PL_VOLETS.push({id:'pros',nom:'Calendrier des pros',phrase:'Betclic Élite, EuroLeague, EuroCup, NBA',icone:'tele',place:'plus',vue:()=>vPros()});
