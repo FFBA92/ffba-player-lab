@@ -2,6 +2,7 @@
 
 - `index.html` : l'application (reprise de la maquette de l'agence + connexion, codes d'invitation, questions au coach).
 - `exercices.js` : la bibliothèque étendue (129 exercices en plus des 62 de `index.html`), facile à modifier ligne par ligne.
+- `calendriers.js` : l'onglet « Pros » (calendriers officiels, diffuseurs, résumés). Dates et diffuseurs à revoir chaque été.
 - `config.js` : adresse et clé publique du projet Supabase, à remplir.
 - `supabase/schema.sql` : la base de données et ses règles de sécurité, à coller une fois dans Supabase.
 - `prive.js` : ce que le joueur garde pour lui (carnet Inner Game, préparation mentale). Rien de privé ne doit aller dans la fiche `joueurs`, que les coachs reçoivent.
