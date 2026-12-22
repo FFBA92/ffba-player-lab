@@ -17,19 +17,19 @@
 
    Contenu actuel : mot, routine, reussites (préparation mentale), ig (carnet Inner Game), fiche (partages décochés).
    ===================================================================== */
-const plein=x=>Array.isArray(x)?x.length>0:objet(x)?Object.values(x).some(v=>v!==null&&v!==undefined&&v!==''):x!==null&&x!==undefined&&x!=='';
+const rempli=x=>Array.isArray(x)?x.length>0:objet(x)?Object.values(x).some(v=>v!==null&&v!==undefined&&v!==''):x!==null&&x!==undefined&&x!=='';
 // Réglage de partage : [champs de chaque match, champs de la fiche]
 const PARTS={ressenti:[['ress'],[]],diff:[['diff','libre','rep'],[]],moments:[['mom'],[]],regard:[[],['regards.joueur','radar.auto0','radar.auto1']],ambition:[[],['profil.joueur','profil.change']]};
 const rien=x=>Array.isArray(x)?[]:objet(x)?{}:'';
 // Parcourt chaque champ soumis à un réglage : f(objet qui le porte, nom, partagé ?, clé du match ou null, chemin)
 function champs(P,f){Object.entries(PARTS).forEach(([k,[mm,ff]])=>{const oui=!!(P.partage||{})[k];(P.matchs||[]).forEach(m=>mm.forEach(c=>f(m,c,oui,m.id,c)));ff.forEach(ch=>{const[a,c]=ch.split('.');if(objet(P[a]))f(P[a],c,oui,null,ch)})})}
 // Ce qui n'est pas partagé.
-function fichePrivee(P){const o={m:{},f:{}};champs(P,(x,c,oui,id,ch)=>{if(oui||!plein(x[c]))return;const v=JSON.parse(JSON.stringify(x[c]));if(id)(o.m[id]=o.m[id]||{})[ch]=v;else o.f[ch]=v});return o}
+function fichePrivee(P){const o={m:{},f:{}};champs(P,(x,c,oui,id,ch)=>{if(oui||!rempli(x[c]))return;const v=JSON.parse(JSON.stringify(x[c]));if(id)(o.m[id]=o.m[id]||{})[ch]=v;else o.f[ch]=v});return o}
 // Ce que les coachs reçoivent.
-function fichePublique(P){const Q=JSON.parse(JSON.stringify(P));let cache=false;champs(Q,(x,c,oui)=>{if(!oui&&plein(x[c])){x[c]=rien(x[c]);cache=true}});
+function fichePublique(P){const Q=JSON.parse(JSON.stringify(P));let cache=false;champs(Q,(x,c,oui)=>{if(!oui&&rempli(x[c])){x[c]=rien(x[c]);cache=true}});
  delete Q.guide;if(cache){const A=analyse(P);Q.guide={ax1:A.ax1,ax2:A.ax2,mental:A.mental,iq:A.iq,tech:A.tech}}return Q}
 // La fiche complète. « strict » : ce qui n'est pas partagé vient seulement du privé (il a été effacé ailleurs s'il n'y est plus).
-function fichePleine(P,F,strict){F=objet(F)?F:{};const M=F.m||{},G=F.f||{};champs(P,(x,c,oui,id,ch)=>{const v=id?(M[id]||{})[ch]:G[ch];let n=x[c];if(oui?!plein(n)&&plein(v):plein(v))n=v;else if(!oui&&strict&&!plein(v)&&plein(n))n=rien(n);else return;if(JSON.stringify(n)!==JSON.stringify(x[c]))x[c]=JSON.parse(JSON.stringify(n))});return P}
+function fichePleine(P,F,strict){F=objet(F)?F:{};const M=F.m||{},G=F.f||{};champs(P,(x,c,oui,id,ch)=>{const v=id?(M[id]||{})[ch]:G[ch];let n=x[c];if(oui?!rempli(n)&&rempli(v):rempli(v))n=v;else if(!oui&&strict&&!rempli(v)&&rempli(n))n=rien(n);else return;if(JSON.stringify(n)!==JSON.stringify(x[c]))x[c]=JSON.parse(JSON.stringify(n))});return P}
 
 const PRIVE={d:null,base:null,id:null,ko:false,apres:[],t:null,file:Promise.resolve(),
  neuf(d){d=objet(d)?d:{};const g=objet(d.ig)?d.ig:{};return Object.assign({},d,{mot:String(d.mot||''),routine:Array.isArray(d.routine)?d.routine:[],reussites:Array.isArray(d.reussites)?d.reussites:[],ig:Object.assign({},g,{days:objet(g.days)?g.days:{},quests:Array.isArray(g.quests)?g.quests:[]})})},
