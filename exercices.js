@@ -10,7 +10,8 @@
    dose séries, répétitions et repos · obj objectif · why intérêt · how consignes · ok réussite
    err erreur à éviter · fac plus facile · dur plus exigeant
    z et tirs (famille « tir ») : distance et nombre de tirs proposés dans le suivi ; suivi:0 = pas de suivi
-   dg schéma : o joueur, x défenseur ou plot, c coach, b signal, m course, z dribble, p passe, s tir
+   dg schéma : o joueur, x défenseur ou plot, c coach, b signal, m déplacement, z dribble, p passe, s tir
+   lg (facultatif) nom d'un symbole dans la légende, par exemple lg:{x:'Banc'}
 
    Repères utilisés pour les 14 à 17 ans, À FAIRE VALIDER PAR LE PRÉPARATEUR PHYSIQUE :
    - force : 1 à 3 séries de 6 à 15 répétitions, jamais jusqu'à l'échec, 1 à 3 minutes de repos,
