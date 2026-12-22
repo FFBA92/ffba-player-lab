@@ -1108,7 +1108,7 @@ function ecouter(){if(canal)SB.removeChannel(canal);
 function nonLus(jid){if(!MOI)return 0;return MSG.filter(m=>m.auteur_id!==MOI.id&&!m.lu&&(MOI.role==='coach'?m.auteur_id===m.joueur_id&&(!jid||m.joueur_id===jid):true)).length}
 const nomDe=m=>m.auteur_id===MOI.id?'Toi':m.auteur_id===m.joueur_id?((S.players[m.joueur_id]||{profil:{}}).profil.prenom||(NOMS[m.auteur_id]||{}).prenom||'Joueur'):((NOMS[m.auteur_id]||{}).prenom||'Coach');
 // Les coachs à qui un joueur peut adresser sa question (par fonction).
-const DEST_FONCTIONS=['Coach Académie'];
+const DEST_FONCTIONS=['Coach Académie','Direction'];
 function coachsDest(){return Object.values(NOMS).filter(p=>p.role==='coach'&&DEST_FONCTIONS.includes(p.fonction)).sort((a,b)=>(a.prenom||'').localeCompare(b.prenom||'','fr'))}
 const pourQui=m=>m.pour?(m.pour===MOI.id?'toi':((NOMS[m.pour]||{}).prenom||'un coach')):'';
 function destActuel(){const l=coachsDest();if(!l.length)return null;if(l.length===1)return l[0].id;if(V.dest==='tous')return null;if(V.dest&&l.some(c=>c.id===V.dest))return V.dest;
