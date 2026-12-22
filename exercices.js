@@ -18,6 +18,7 @@
      2 ou 3 séances par semaine non consécutives, aucun test de charge maximale ;
    - échauffement neuromusculaire d'environ 10 minutes (course, agilité, force, équilibre) ;
    - au moins un jour de repos par semaine et 8 à 10 heures de sommeil par nuit.
+   Pour les 12 et 13 ans, voir PL_JEUNES tout en bas du fichier.
    ===================================================================== */
 window.PL_FAMILLES={
  phys:{n:'Préparation physique',i:'dumbbell',d:'Échauffement, force, vitesse, sauts, endurance'},
@@ -210,4 +211,90 @@ recup:[
 {id:'rr4',ss:'Habitudes',n:'Bien manger et boire autour du match',sk:['autonomie'],lv:1,m:5,mat:'Une gourde',env:['perso','recup'],dose:'À chaque match',obj:"Arriver avec de l'énergie et repartir sans être vidé{e}.",why:"Le meilleur entraînement ne remplace pas un vrai repas.",how:["Mange un repas complet environ trois heures avant.","Prends une petite collation si tu as faim ensuite.","Bois par petites gorgées pendant la journée.","Après le match, bois et mange un vrai repas."],ok:"Ta gourde est prête avant de partir.",err:"Essayer un nouvel aliment le jour du match.",fac:"Commence par la gourde.",dur:"Pas de version plus dure : la récupération doit rester facile."},
 {id:'rr5',ss:'Récupération active',n:'Récupération active du lendemain',sk:['regularite','intensite'],lv:1,m:15,mat:'Vélo, marche ou piscine',env:['perso','recup'],eff:1,dose:'10 à 15 minutes, très facile',obj:"Bouger doucement le lendemain d'un match.",why:"Un mouvement léger peut t'aider à te sentir moins raide.",how:["Marche, pédale ou nage à une allure facile.","Tu dois pouvoir discuter sans être essoufflé{e}.","Ajoute quelques mouvements de hanches et de chevilles.","Repose-toi vraiment si tu es très fatigué{e}."],ok:"Tu finis avec plus d'énergie qu'au départ.",err:"En faire un entraînement de plus.",fac:"Cinq minutes de marche.",dur:"Pas de version plus dure : la récupération doit rester facile."}
 ]
+};
+
+/* =====================================================================
+   VERSION 12-13 ANS
+   S'affiche à la place du dosage habituel quand le joueur a moins de 14 ans.
+   Une fiche absente de cette liste a été relue et convient telle quelle.
+
+   Champs, tous facultatifs : dose · mat · how · obj · fac · tirs (nombre proposé dans le suivi)
+   des14:'id' = réservé à partir de 14 ans, avec l'exercice à proposer à la place
+
+   Repères, À FAIRE VALIDER PAR LE PRÉPARATEUR PHYSIQUE :
+   - force, débutant : 1 ou 2 séries de 10 à 15 répétitions légères ; sauts : 1 à 3 séries de 3 à 6 ;
+     adulte qualifié présent, jours non consécutifs (NSCA, position 2009) ;
+   - basket organisé de 12 à 14 ans : 10 heures par semaine au plus, 1 jour de repos au moins,
+     sommeil 8 à 10 heures, 9 à 12 heures à 12 ans (NBA et USA Basketball) ;
+   - pendant la poussée de croissance, éviter les hausses brusques de courses et de sauts, et réagir vite
+     à une douleur au genou.
+   Les nombres de tirs et les quatre exercices réservés sont des choix prudents, pas des règles officielles.
+   ===================================================================== */
+window.PL_JEUNES={
+// Déjà dans l'application d'origine
+bp6:{dose:'3 départs de chaque côté, 45 secondes de repos',how:["Pars arrêté{e}, ballon protégé.","Le signal s'allume : pars de ce côté.","Un seul dribble long, puis arrête-toi."]},
+mq2:{dose:'4 passages de chaque côté, repos complet',fac:"Sans contact du tout."},
+df5:{dose:'2 séquences de 2 minutes, 2 minutes de repos'},
+ph1:{dose:'2 tours courts, sans charge'},
+ph2:{dose:'4 à 6 passages, 45 secondes de repos'},
+// Gainage
+pg1:{dose:'2 fois 15 à 20 secondes, 45 secondes de repos'},
+pg2:{dose:'2 fois 10 à 15 secondes par côté'},
+pg4:{dose:'3 fois 10 secondes chacun, 45 secondes de repos'},
+// Force : le geste d'abord, presque sans charge
+pf1:{dose:'2 séries de 10, 90 secondes de repos',mat:'1 ballon, sans autre charge',how:["Tiens le ballon contre la poitrine.","Descends les hanches entre les talons.","Garde le dos long et les coudes à l'intérieur des genoux.","Remonte sans verrouiller brutalement les genoux."],fac:"Descends jusqu'à une chaise."},
+pf2:{dose:'2 séries de 6 par jambe, 60 secondes de repos',mat:'Aucun'},
+pf3:{dose:'2 séries de 10, 60 secondes de repos',mat:'Un bâton',how:["Tiens le bâton le long du dos.","Recule les hanches comme pour fermer une porte.","Garde le bâton contre la tête, le dos et le bassin.","Reviens en serrant les fessiers."],fac:"Fais-le devant un mur et touche-le avec les fessiers."},
+pf4:{dose:'2 séries de 6 à 8, 60 secondes de repos',mat:'Un banc stable',how:["Pose les mains sur le banc, un peu plus larges que les épaules.","Descends d'un bloc, coudes à mi-hauteur.","Remonte en poussant le banc.","Arrête la série quand le dos se creuse."],fac:"Mains contre un mur."},
+pf5:{dose:'2 séries de 10, 60 secondes de repos',fac:"Avec un élastique, debout."},
+pf6:{dose:'2 séries de 10, 45 secondes de repos'},
+pf7:{dose:'2 séries de 6 par jambe, 60 secondes de repos',mat:'Une marche basse et stable'},
+pf8:{dose:'3 fois 15 mètres, 60 secondes de repos',mat:'2 charges très légères, choisies par le coach',fac:"Avec un ballon dans chaque main."},
+// Vitesse
+pv1:{dose:'4 à 6 départs sur 5 mètres, 60 secondes de repos'},
+pv2:{dose:'3 ou 4 passages sans chercher le chrono, 90 secondes de repos'},
+pv4:{dose:'3 ou 4 tours, 60 secondes de repos',mat:'4 plots, carré de trois mètres',fac:"En marchant d'abord."},
+pv5:{dose:'6 départs, 45 secondes de repos'},
+// Sauts
+pp1:{dose:'2 séries de 5 réceptions, 60 secondes de repos',mat:'Une marche de 10 cm'},
+pp2:{dose:'2 séries de 4 sauts, 90 secondes de repos'},
+pp3:{dose:'2 séries de 4 par côté, 90 secondes de repos'},
+pp4:{dose:'3 fois 10 secondes, 45 secondes de repos'},
+pp5:{des14:'pp1'},
+// Endurance
+pc1:{dose:'1 bloc de 4 sprints, 45 secondes entre les sprints',fac:"Deux sprints seulement."},
+pc2:{dose:'3 fois 2 minutes, 90 secondes de repos en marchant',fac:"Sans plots, en trottinant."},
+pc3:{dose:'3 fois 2 minutes, 2 minutes de repos',fac:"Une minute par bloc."},
+// Prévention
+pr1:{dose:'2 fois 20 secondes par pied'},
+pr2:{des14:'pf6'},
+pr3:{dose:'2 séries de 8 pas de chaque côté',mat:'Un élastique très souple'},
+pr4:{dose:'2 séries de 10, 60 secondes de repos'},
+pr5:{dose:'2 séries de 10 par mouvement',mat:'Un élastique très léger'},
+// Tir : moins de tirs, avec un beau geste
+ti1:{dose:'3 fois 10 lancers, 30 secondes de repos'},
+ti2:{dose:'2 fois 8 tirs, à deux mètres du cercle',tirs:16},
+ti4:{dose:'2 séries de 10, 45 secondes de repos',tirs:20},
+ti5:{dose:'10 tirs par côté, 1 tour'},
+ti6:{dose:'5 positions, 3 tirs chacun',tirs:15},
+ti7:{dose:'5 tirs par coin, 2 tours',tirs:20},
+ti8:{dose:"3 tirs par type d'appui, 4 types",tirs:12},
+ti9:{dose:'4 tirs par côté, 2 tours',tirs:16},
+ti10:{dose:'3 tirs par côté, 2 tours',tirs:12},
+ti11:{dose:'3 tirs par côté, 2 tours',tirs:12},
+ti12:{dose:'3 tirs par côté, 2 tours',tirs:12},
+ti13:{dose:'2 séries de 6, rôles alternés',tirs:12},
+ti14:{des14:'ti15'},
+ti15:{dose:'3 séries de 5, 60 secondes de repos',tirs:15},
+ti17:{dose:'2 parties, 20 lancers au plus'},
+ti21:{dose:'5 positions de 5 tirs, une fois par mois',how:["Échauffe-toi près du cercle.","Tire cinq fois à chaque position, sans recommencer.","Note tes tirs réussis et tentés dans l'application.","Refais exactement le même test le mois suivant."],tirs:25},
+at2:{dose:'5 tirs par côté, 2 tours, 60 secondes de repos',tirs:20},
+at15:{des14:'at2'},
+// Défense
+de1:{dose:'4 fois 15 secondes, 45 secondes de repos'},
+de2:{dose:'3 longueurs, 60 secondes de repos'},
+de3:{dose:'4 passages, 60 secondes de repos'},
+de9:{dose:'2 séries de 4, sans contact, 60 secondes de repos'},
+// Sommeil
+rr3:{obj:"Viser au moins neuf heures de sommeil par nuit."}
 };
