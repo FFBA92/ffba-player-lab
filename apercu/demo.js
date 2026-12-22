@@ -10,9 +10,9 @@ const DEMO=(()=>{const il=h=>new Date(Date.now()-h*36e5).toISOString();
   {id:3,joueur_id:'ines',chemin:'demo/3',debut:0,question:'Mon placement est bon ?',created_at:il(2),coach_id:null,repondu_le:null,lu:false,grille:null,etape:null,mot:null}]};
  const FIC={};let cb,qui='lucas',sid=10;const cp=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
  class Q{constructor(t){this.t=t;this.f=[];this.op='select'}select(){return this}order(){return this}limit(){return this}
-  eq(k,v){this.f.push(r=>r[k]===v);return this}is(k,v){this.f.push(r=>(r[k]??null)===v);return this}in(k,l){this.f.push(r=>l.includes(r[k]));return this}
+  upsert(p){return this.insert(p)}neq(k,v){this.f.push(r=>r[k]!==v);return this}eq(k,v){this.f.push(r=>r[k]===v);return this}is(k,v){this.f.push(r=>(r[k]??null)===v);return this}in(k,l){this.f.push(r=>l.includes(r[k]));return this}
   insert(p){this.op='insert';this.p=p;return this}update(p){this.op='update';this.p=p;return this}delete(){this.op='delete';return this}single(){this.u=1;return this}maybeSingle(){this.u=1;return this}
-  then(ok,ko){return Promise.resolve().then(()=>{const R=T[this.t];let l;
+  then(ok,ko){return Promise.resolve().then(()=>{const R=T[this.t]||(T[this.t]=[]);let l;
    if(this.op==='insert'){const n=Object.assign({id:++sid,created_at:il(0),recu_le:il(0),version:1,repondu_le:null,lu:false},cp(this.p));R.push(n);l=[n]}
    else{const moi=r=>qui==='coach'||!r.joueur_id||r.joueur_id===qui;l=R.filter(r=>moi(r)&&this.f.every(f=>f(r)));if(this.op==='update')l.forEach(r=>Object.assign(r,cp(this.p),r.version?{version:r.version+1}:{}));if(this.op==='delete'){T[this.t]=R.filter(r=>!l.includes(r));if(this.t==='accords_video')T.videos=T.videos.filter(v=>!l.some(a=>a.joueur_id===v.joueur_id))}}
    const s=cp(l);return{data:this.u?(s[0]||null):this.t==='videos'?s.sort((a,b)=>b.id-a.id):s,error:null}}).then(ok,ko)}}
