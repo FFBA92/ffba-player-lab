@@ -49,6 +49,7 @@ create table if not exists public.messages (
   auteur_id uuid not null references public.profils on delete cascade,
   texte text not null check (char_length(texte) between 1 and 2000),
   ecran text,                         -- l'écran d'où la question a été posée
+  pour uuid references public.profils on delete set null, -- le coach choisi par le joueur (vide = tous)
   lu boolean not null default false,  -- lu par le destinataire
   created_at timestamptz not null default now()
 );
@@ -58,6 +59,10 @@ create index if not exists messages_joueur on public.messages (joueur_id, create
 create or replace function public.est_coach() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profils where id = auth.uid() and role = 'coach')
+$$;
+create or replace function public.est_coach_id(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profils where id = u and role = 'coach')
 $$;
 
 create or replace function public.maj_version() returns trigger
@@ -153,7 +158,9 @@ create policy m_lire on public.messages for select to authenticated
   using (joueur_id = auth.uid() or public.est_coach());
 drop policy if exists m_ecrire on public.messages;
 create policy m_ecrire on public.messages for insert to authenticated
-  with check (auteur_id = auth.uid() and (joueur_id = auth.uid() or public.est_coach()));
+  with check (auteur_id = auth.uid()
+              and (joueur_id = auth.uid() or public.est_coach())
+              and (pour is null or public.est_coach_id(pour)));
 drop policy if exists m_lu on public.messages;
 create policy m_lu on public.messages for update to authenticated
   using (joueur_id = auth.uid() or public.est_coach());
@@ -175,6 +182,8 @@ end $$;
 alter function public.maj_version() set search_path = public;
 revoke execute on function public.nouvel_utilisateur() from public, anon, authenticated;
 revoke execute on function public.est_coach() from public, anon;
+revoke execute on function public.est_coach_id(uuid) from public, anon;
+grant execute on function public.est_coach_id(uuid) to authenticated;
 grant execute on function public.est_coach() to authenticated;
 
 -- ---------- Ton premier code coach ----------
