@@ -11,7 +11,8 @@
    place : 'plus' (onglet Plus) ou 'coach' (onglet Coach). L'écran s'ouvre avec data-a="tab" data-v="matchs".
 
    Données ajoutées à la fiche du joueur :
-     P.carnet = {'2026-12-22':{f:'forme'|'ok'|'fatigue'|'mal', t:'ce que j'ai appris', p:true si montré au coach}}
+     P.carnet = {'2026-12-22':{f:'forme'|'ok'|'fatigue'|'mal', t:'…'}}   t = COPIE d'une page que le joueur a choisi de montrer
+     PRIVE.d.carnet = {'2026-12-22':{t:'…'}, 'm-<id du match>':{t:'…',d:'2026-12-19'}}   toutes ses pages, lisibles par lui seul (prive.js)
      P.etat.date = jour de la dernière réponse à « Comment tu te sens ? »
      P.bienvenue = true quand le message d'accueil de Fred a été vu
    ===================================================================== */
@@ -56,6 +57,12 @@ const bandeau=P=>`<div class="jours" role="group" aria-label="Ma semaine">${V.W.
 /* ---------- Aujourd'hui : une seule chose à faire ---------- */
 const FORME={forme:['En forme',1],ok:['Ça va',3],fatigue:['Fatigué{e}',4],mal:["J'ai mal quelque part",null]};
 const noteJour=(P,o)=>{P.carnet=objet(P.carnet)?P.carnet:{};P.carnet[today()]=Object.assign({},P.carnet[today()],o)};
+// Les pages du carnet vivent dans l'espace privé (prive.js). P.carnet[k].t n'est qu'une copie, faite seulement si le joueur montre la page.
+const privOk=()=>typeof PRIVE!=='undefined'&&PRIVE.pret(),pagesDe=()=>privOk()?PRIVE.d.carnet||{}:{},montree=(P,k)=>!!((P.carnet||{})[k]||{}).t;
+function copiePage(P,k,x){P.carnet=objet(P.carnet)?P.carnet:{};const c=Object.assign({},P.carnet[k]);delete c.t;delete c.d;if(x)Object.assign(c,x);if(Object.keys(c).length)P.carnet[k]=c;else delete P.carnet[k];garder()}
+async function garderPage(P,k,x,montrer){if(!privOk())return false;copiePage(P,k,x&&montrer?x:null);return PRIVE.changer(d=>{d.carnet=d.carnet||{};if(x)d.carnet[k]=x;else delete d.carnet[k]})}
+const direPage=(ok,t)=>toast(ok?t:"Pas encore enregistré. Laisse l'application ouverte.");
+const fermePage=()=>typeof PRIVE!=='undefined'&&PRIVE.ko?`<h2>Ton carnet ne s'ouvre pas.</h2><p>Vérifie ta connexion.</p>${bt('cnlire','Réessayer','w','rotate')}`:'<h2>Ton carnet s\'ouvre…</h2>';
 // Dernier jour de match (3 jours au plus) qui n'a pas encore été raconté.
 function matchARaconter(P){for(let i=1;i<4;i++){const d=addD(today(),-i),s=(d>=P.week.start?semOf(P):P.profil.sem)[dow(d)];if(s.includes('match'))return P.matchs.some(m=>m.date>=d)||P.week.sansm===d?null:d}return null}
 function etapes(P,W){const D=W.days.find(d=>d.date===today()),val=P.week.valid&&P.week.valid.sign===W.sign,l=[];if(!D)return{D:null,l,att:0};let att=0;
@@ -87,18 +94,19 @@ function vSemaineSimple(){const P=P0(),A=analyse(P),W=programme(S,P,A);V.W=W;con
 const CONF={4:'Oui',3:'Un peu',2:'Non'};
 const DCOURT=['Oser tirer','Garder le ballon','Défendre sur mon joueur','Finir près du cercle','Le physique','Rester positif{ve}','Comprendre les consignes','Trouver ma place',"Mettre de l'intensité",'Prendre le temps de choisir','Oublier mes erreurs','Le temps sur le banc'],DPREM=[0,1,2,3,8,10];
 const dcourt=(i,P)=>DCOURT[i].replace('positif{ve}',P.profil.accord==='f'?'positive':'positif');
-function vCarnetJ(){const P=P0(),C=objet(P.carnet)?P.carnet:{},j=C[today()]||{},L=Object.entries(C).filter(x=>x[1].t).map(([d,x])=>({d,x})).concat(P.matchs.map(m=>({d:m.date,m}))).sort((a,b)=>b.d<a.d?-1:b.d>a.d?1:0);
- if(!V.cn||V.cn.d!==today())V.cn={d:today(),t:j.t||'',p:!!j.p};
- return tetiere('Mon carnet','Une phrase par jour, ça suffit.')+`<div class="in"><section class="une"><label><h2>Aujourd'hui, j'ai appris…</h2><textarea data-b="V.cn.t" id="cnt" maxlength="300" placeholder="Ex. Je regarde avant de dribbler.">${esc(V.cn.t)}</textarea></label><label class="ck"><input type="checkbox" data-b="V.cn.p" ${V.cn.p?'checked':''}><span>Montrer à mon coach</span></label>${bt('cnok','Garder','w','check')}</section>
+function vCarnetJ(){const P=P0(),C=objet(P.carnet)?P.carnet:{},G=pagesDe(),L=Object.entries(G).filter(([k,x])=>x.t&&!k.startsWith('m-')).map(([d,x])=>({d,x})).concat(P.matchs.map(m=>({d:m.date,m}))).sort((a,b)=>b.d<a.d?-1:b.d>a.d?1:0);
+ if(privOk()&&(!V.cn||V.cn.d!==today()))V.cn={d:today(),t:(G[today()]||{}).t||'',p:montree(P,today())};
+ const outils=k=>`<div class="li wrap" style="gap:0 20px"><button class="lien" data-a="cnmontre" data-v="${esc(k)}">${montree(P,k)?'Ne plus montrer au coach':'Montrer à mon coach'}</button><button class="lien" data-a="cnsup" data-v="${esc(k)}">Effacer</button></div>`;
+ return tetiere('Mon carnet','Une phrase par jour, ça suffit.')+`<div class="in"><section class="une">${privOk()?`<label><h2>Aujourd'hui, j'ai appris…</h2><textarea data-b="V.cn.t" id="cnt" maxlength="300" placeholder="Ex. Je regarde avant de dribbler.">${esc(V.cn.t)}</textarea></label><label class="ck"><input type="checkbox" data-b="V.cn.p" ${V.cn.p?'checked':''}><span>Montrer à mon coach</span></label>${bt('cnok','Garder','w','check')}`:fermePage()}</section>
  <div class="bloc">${bt('nmatch','Raconter un match','n w','trophy')}</div>
  <section class="bloc"><h2>Mes sensations</h2><div class="carte sens">${[6,5,4,3,2,1,0].map(i=>{const d=addD(today(),-i),f=(C[d]||{}).f;return`<div>${f?ic(f==='mal'?'alert':f):'<i class="vd"></i>'}<span class="vh">${f?acc(FORME[f][0],P):'Pas noté'}</span><span class="mu">${JOURS[dow(d)].slice(0,2)}</span></div>`}).join('')}</div></section>
- <section class="bloc"><h2>Mes pages</h2>${L.length?'':'<div class="carte"><p>Ton carnet est vide. Écris ta première phrase.</p></div>'}${L.slice(0,V.pages||6).map(({d,x,m})=>m?`<article class="carte"><div class="li ent"><b>${maj(fr(d,{weekday:'long',day:'numeric',month:'short'}))}</b><span class="tag ${m.res==='V'?'d':''}">${m.res==='V'?'Victoire':m.res==='D'?'Défaite':'Match'}</span></div>${(m.mom||{}).c?`<p style="margin-top:8px;font-size:17px">« ${esc(m.mom.c)} »</p>`:''}${m.diff.length?`<p class="mu" style="margin-top:6px">À travailler : ${m.diff.slice(0,2).filter(i=>DCOURT[i]).map(i=>dcourt(i,P).toLowerCase()).join(', ')}</p>`:''}<button class="lien" data-a="ematch" data-v="${esc(m.id)}">Modifier ou ajouter mes chiffres</button></article>`:`<article class="carte"><div class="li ent"><b>${maj(fr(d,{weekday:'long',day:'numeric',month:'short'}))}</b>${x.p?'<span class="tag">Montré au coach</span>':''}</div><p style="margin-top:8px;font-size:17px">« ${esc(x.t)} »</p></article>`).join('')}${L.length>(V.pages||6)?'<button class="lien" data-a="pagesplus">Voir plus de pages</button>':''}</section></div>`}
+ <section class="bloc"><h2>Mes pages</h2>${L.length?'':'<div class="carte"><p>Ton carnet est vide. Écris ta première phrase.</p></div>'}${L.slice(0,V.pages||6).map(({d,x,m})=>m?`<article class="carte"><div class="li ent"><b>${maj(fr(d,{weekday:'long',day:'numeric',month:'short'}))}</b><span class="tag ${m.res==='V'?'d':''}">${m.res==='V'?'Victoire':m.res==='D'?'Défaite':'Match'}</span></div>${(m.mom||{}).c?`<p style="margin-top:8px;font-size:17px">« ${esc(m.mom.c)} »</p>`:''}${(G['m-'+m.id]||{}).t?`<p style="margin-top:8px;font-size:17px">« ${esc(G['m-'+m.id].t)} »</p>${outils('m-'+m.id)}`:''}${m.diff.length?`<p class="mu" style="margin-top:6px">À travailler : ${m.diff.slice(0,2).filter(i=>DCOURT[i]).map(i=>dcourt(i,P).toLowerCase()).join(', ')}</p>`:''}<button class="lien" data-a="ematch" data-v="${esc(m.id)}">Modifier ou ajouter mes chiffres</button></article>`:`<article class="carte"><div class="li ent"><b>${maj(fr(d,{weekday:'long',day:'numeric',month:'short'}))}</b>${montree(P,d)?'<span class="tag">Montré au coach</span>':''}</div><p style="margin-top:8px;font-size:17px">« ${esc(x.t)} »</p>${outils(d)}</article>`).join('')}${L.length>(V.pages||6)?'<button class="lien" data-a="pagesplus">Voir plus de pages</button>':''}</section></div>`}
 // Raconter un match : cinq questions, une par écran.
 function vMatchCourt(){const d=V.d,P=P0(),e=V.em||0,T=5;let h='';
  if(e===0)h=`<h2>Tu as gagné ?</h2>${choix([['emr','V','Oui, victoire','trophy',d.res==='V'],['emr','D','Non, défaite','repeat',d.res==='D'],['emr','','Je ne sais plus','info',false]])}${chp('D.date','Le jour du match',{type:'date'})}`;
  if(e===1)h=`<h2>Tu avais confiance en toi ?</h2>${choix([[4,'forme'],[3,'ok'],[2,'fatigue']].map(x=>['emc',x[0],CONF[x[0]],x[1],num((d.ress||{}).confiance)===x[0]]))}`;
  if(e===2)h=`<h2>Qu'est-ce qui a été dur ?</h2>${choix((V.dtout?DCOURT.map((x,i)=>i):DPREM.concat(d.diff.filter(i=>!DPREM.includes(i)))).map(i=>['diff',i,dcourt(i,P),d.diff.includes(i)?'check':'',d.diff.includes(i)]))}${V.dtout?'':'<button class="lien" data-a="dtout">Autre chose</button>'}${bt('ems',d.diff.length?'Continuer':'Rien de tout ça','w','dr')}`;
- if(e===3)h=`<label><h2>Qu'est-ce que tu as appris ?</h2><textarea data-b="D.mom.c" id="momc" maxlength="300" placeholder="Une phrase suffit.">${esc((d.mom||{}).c)}</textarea></label><p class="mu pt" style="font-size:15px;margin-top:8px">${P.partage.moments?'Ton coach peut la lire.':'Ta phrase ne s\'affiche pas chez ton coach.'}</p>${bt('ems','Continuer','w','dr')}`;
+ if(e===3)h=privOk()?`<label><h2>Qu'est-ce que tu as appris ?</h2><textarea data-b="V.ma.t" id="momc" maxlength="300" placeholder="Une phrase suffit.">${esc(V.ma.t)}</textarea></label><label class="ck"><input type="checkbox" data-b="V.ma.p" ${V.ma.p?'checked':''}><span>Montrer à mon coach</span></label>${bt('ems','Continuer','w','dr')}`:fermePage()+bt('ems','Continuer sans écrire','w l','dr');
  if(e===4)h=`<h2>Tu as mal quelque part ?</h2>${choix([['emd','false','Non, tout va bien','check'],['emd','true',"Oui, j'ai mal",'alert']])}<button class="lien" data-a="emplus">Ajouter mes points et mes tirs</button>`;
  return tetiere('Mon match',`Question ${e+1} sur ${T}`)+`<div class="in"><section class="une"><div class="pas4" aria-hidden="true">${[...Array(T)].map((_,i)=>`<i class="${i<=e?'on':''}"></i>`).join('')}</div>${h}${V.err?`<p class="note" role="alert">${ic('alert')}<span>${V.err}</span></p>`:''}<button class="lien" data-a="${e?'emp':'annuler'}">${e?'Question précédente':'Annuler'}</button></section></div>`}
 
@@ -130,20 +138,25 @@ Object.assign(VUES,{jour:vJour,semaine:vSemaineSimple,carnet:vCarnetJ,progres:vP
 const vueDe=t=>VUES[t]||(volet(t)||{}).vue||vJour;
 
 /* ---------- Actions ---------- */
+let ecoutePrive=false;
+function ouvreCarnet(){if(ecoutePrive||typeof PRIVE==='undefined')return;ecoutePrive=true;PRIVE.apres.push(()=>{const a=document.activeElement;if(V.mode==='joueur'&&(V.tab==='carnet'||V.tab==='match'&&V.em===3)&&!V.sur&&!(a&&(a.id==='cnt'||a.id==='momc')))render()})}
 const suivre=(k,f)=>{const o=ACT[k];ACT[k]=(v,e)=>f(o,v,e)};
-suivre('entrer',(o,v)=>{const P=S.players[v];if(P&&P.bienvenue)fvu.bienvenue=1;o(v);V.tab='jour';V.cn=null;V.msg='';V.ecr='';if(P&&!P.bienvenue){P.bienvenue=true;garder()}render(1)});
+suivre('entrer',(o,v)=>{const P=S.players[v];if(P&&P.bienvenue)fvu.bienvenue=1;o(v);V.tab='jour';V.cn=null;V.msg='';V.ecr='';ouvreCarnet();if(P&&!P.bienvenue){P.bienvenue=true;garder()}render(1)});
 suivre('profok',(o,v,e)=>{const n=V.neuf;o(v,e);if(n&&!V.neuf){V.tab='jour';render(1)}});
-suivre('tab',(o,v,e)=>{V.ecr='';V.err='';V.pages=0;o(v,e);if(v==='coach')marquerLu()});
-suivre('nmatch',(o,v,e)=>{V.em=0;V.dtout=false;o(v,e);const m=matchARaconter(P0());if(m){V.d.date=m;render(1)}});
-suivre('matchok',(o,v,e)=>{if(V.d&&!V.d.adv)V.d.adv='Match';o(v,e);if(!V.d){V.tab='carnet';render(1);toast("C'est noté dans ton carnet.")}});
-suivre('matchsup2',(o,v,e)=>{o(v,e);V.tab='carnet';render(1)});
+suivre('tab',(o,v,e)=>{V.ecr='';V.err='';V.pages=0;if(v==='carnet')V.cn=null;o(v,e);if(v==='carnet'&&typeof PRIVE!=='undefined')PRIVE.lire();if(v==='coach')marquerLu()});
+suivre('nmatch',(o,v,e)=>{V.em=0;V.dtout=false;V.ma={t:'',p:false};o(v,e);const m=matchARaconter(P0());if(m){V.d.date=m;render(1)}});
+suivre('matchok',async(o,v,e)=>{const P=P0(),d=V.d,a=V.neufm&&V.ma&&V.ma.t.trim();if(d&&!d.adv)d.adv='Match';o(v,e);if(V.d)return;V.tab='carnet';render(1);const ok=a?await garderPage(P,'m-'+d.id,{t:a,d:d.date},V.ma.p):true;V.ma={t:'',p:false};if(a)render();direPage(ok,"C'est noté dans ton carnet.")});
+suivre('matchsup2',(o,v,e)=>{const P=P0(),k='m-'+V.d.id;o(v,e);if(pagesDe()[k])garderPage(P,k,null);V.tab='carnet';render(1)});
 suivre('annuler',(o,v,e)=>{const m=V.form==='match';o(v,e);if(m){V.tab='carnet';render(1)}});
 suivre('clore2',(o,v,e)=>{const j=V.tab==='jour';o(v,e);V.jour=dow(today());if(j)render(1)});
 Object.assign(ACT,{
  forme(v){const P=P0(),f=()=>{P.etat.date=today();if(v!=='mal')P.etat.fatigue=FORME[v][1];noteJour(P,{f:v})};if(v==='mal'){f();ACT.mal()}else{change(f);render(1)}},
  pasjoue(v){P0().week.sansm=v;garder();render(1)},
  voirjour(v){V.jour=+v;V.tab='semaine';render(1)},
- cnok(){const t=V.cn.t.trim();if(!t)return toast('Écris une phrase.');noteJour(P0(),{t,p:!!V.cn.p});garder();render(1);toast("C'est gardé.")},
+ async cnok(){const t=V.cn.t.trim(),P=P0(),k=today();if(!t&&!pagesDe()[k])return toast('Écris une phrase.');const p=garderPage(P,k,t?{t}:null,V.cn.p);render(1);direPage(await p,t?"C'est gardé.":'Page effacée.')},
+ cnmontre(v){const P=P0(),m=montree(P,v);copiePage(P,v,m?null:pagesDe()[v]);V.cn=null;render();toast(m?'Ton coach ne la voit plus.':'Ton coach peut la lire.')},
+ cnsup(v){confirmer('Effacer cette page ?','Tu ne pourras pas la retrouver.','cnsup2','Effacer',v)},async cnsup2(v){fermer();const p=garderPage(P0(),v,null);V.cn=null;render();direPage(await p,'Page effacée.')},
+ cnlire(){PRIVE.lire()},
  pagesplus(){V.pages=(V.pages||6)+10;render()},
  emr(v){V.d.res=v||null;V.err='';V.em=1;render(1)},emc(v){V.d.ress.confiance=+v;V.em=2;render(1)},ems(){V.em++;render(1)},emp(){V.err='';V.em--;render(1)},dtout(){V.dtout=true;render()},
  emd(v){V.d.douleur=v==='true';ACT.matchok()},emplus(){V.complet=true;render(1)},
@@ -157,4 +170,4 @@ Object.assign(ACT,{
 {const o=rafraichir;rafraichir=function(){const t=document.getElementById('msgtxt'),p=V.mode==='joueur'&&V.tab==='coach'&&t&&document.activeElement===t?t.selectionStart:null;o();if(p!==null){const n=document.getElementById('msgtxt');if(n){n.focus({preventScroll:true});n.setSelectionRange(p,p)}}}}
 
 /* ---------- Côté coach : les pages du carnet que le joueur a choisi de montrer ---------- */
-{const o=cVue;cVue=function(P,Q){const L=Object.entries(objet(P.carnet)?P.carnet:{}).filter(x=>x[1].t&&x[1].p).sort((a,b)=>b[0]<a[0]?-1:1).slice(0,5);return o(P,Q)+(L.length?`<section class="bloc"><h2>Son carnet</h2><div class="carte"><p class="mu">Seulement les pages que ${esc(P.profil.prenom)} a choisi de montrer.</p>${L.map(([d,x])=>`<p style="margin-top:10px"><b>${fr(d)}.</b> « ${esc(x.t)} »</p>`).join('')}</div></section>`:'')}}
+{const o=cVue;cVue=function(P,Q){const L=Object.entries(objet(P.carnet)?P.carnet:{}).filter(x=>x[1].t).map(([k,x])=>[x.d||k,x]).sort((a,b)=>b[0]<a[0]?-1:1).slice(0,5);return o(P,Q)+(L.length?`<section class="bloc"><h2>Son carnet</h2><div class="carte"><p class="mu">Seulement les pages que ${esc(P.profil.prenom)} a choisi de montrer.</p>${L.map(([d,x])=>`<p style="margin-top:10px"><b>${fr(d)}.</b> « ${esc(x.t)} »</p>`).join('')}</div></section>`:'')}}
