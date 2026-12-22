@@ -9,7 +9,7 @@
      {mot:1}                                le joueur choisit son mot
      {reussite:1}                           le joueur garde une réussite (facultatif)
      {phrase:1}                             une phrase dure devient une consigne
-     {routine:1}                            le joueur construit sa routine de lancer franc
+     {routine:1}                            le joueur construit sa routine de lancer franc (voir LANCER)
 
    Qui voit quoi :
      - mot, routine et réussites : le joueur seul (table « prive », voir prive.js) ;
@@ -41,9 +41,10 @@ const MENT=[
  {t:'Assieds-toi et ferme les yeux.',s:'Respire trois fois, puis rouvre-les.'},
  {t:'Imagine une action que tu réussis.',s:'Comme si tu y étais.'},
  {t:'Imagine une erreur. Tu souffles et tu continues.',s:'Tu joues déjà la suivante.'},
- {mot:1}],fin:'Tu as déjà commencé ton match.'},
-{id:'lf',ic:'target',n:'Ma routine de lancer franc',b:'Les mêmes gestes, à chaque fois',m:2,sk:[],e:[{routine:1}],fin:'Fais-la avant chaque lancer, à l\'entraînement comme en match.'}
+ {mot:1}],fin:'Tu as déjà commencé ton match.'}
 ];
+// La routine de lancer franc se range avec les exercices de tir : elle s'ouvre depuis la fiche « bl2 » (index.html).
+const LANCER={id:'lf',n:'Ma routine de lancer franc',fiche:'bl2',e:[{routine:1}],fin:'Fais-la avant chaque lancer, à l\'entraînement comme en match.'};
 const MOTS=['Suivante','Reviens','Défense','Calme'];
 const GESTES=['Pieds sur la ligne','Deux dribbles','Trois dribbles','Je souffle','Je regarde le cercle','Je dis mon mot','Je tire'];
 const PHRASES=[['Je suis mauvais{e}','Je finis mon geste.'],['Je vais rater','Je regarde le cercle.'],["C'est ma faute",'Je défends la prochaine.'],['Les autres sont meilleurs','Je fais mon travail.']];
@@ -78,8 +79,8 @@ const btAide=()=>`<button class="mtaide" data-a="mtaide">${ic('users')}<span sty
 function blocMental(P){const c=conseil(P),d=priv();
  return`<section class="bloc"><h2>Comment tu te sens ?</h2><p>Choisis. Ça prend une à deux minutes.</p><div class="fams" style="margin-top:12px">${MENT.map(x=>`<button class="fam ${x===c?'on':''}" data-a="mt" data-v="${x.id}">${ic(x.ic)}<b>${x.n}</b><small>${x.b}</small>${x===c?'<span class="tag d">Conseillé pour toi</span>':''}</button>`).join('')}</div></section>
  <section class="bloc">${btAide()}</section>
- ${PRIVE.ko&&!PRIVE.pret()?`<section class="bloc"><p class="note">${ic('alert')}<span>Tes réussites ne s'affichent pas pour l'instant. Réessaie plus tard.</span></p></section>`:d.mot||d.routine.length||d.reussites.length?`<section class="bloc"><h2>Rien qu'à moi</h2><div class="carte">${d.mot?`<p class="cap">Mon mot</p><p class="gros">${esc(d.mot)}</p>`:''}${d.routine.length?`<p class="cap" style="margin-top:14px">Ma routine de lancer franc</p><ol class="et">${d.routine.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${d.reussites.length?`<p class="cap" style="margin-top:14px">Mes réussites</p><ul class="mtre">${d.reussites.slice(-5).reverse().map(x=>`<li><span>${esc(x.t)}</span><button class="lien" data-a="mtsup" data-v="${esc(x.k)}" aria-label="Effacer cette réussite">Effacer</button></li>`).join('')}</ul>`:''}</div></section>`:''}
- <section class="bloc"><p class="note">${ic('lock')}<span>Ton mot, ta routine et tes réussites : tes coachs ne les voient pas. Ils voient seulement combien d'exercices tu as faits.</span></p></section>`}
+ ${PRIVE.ko&&!PRIVE.pret()?`<section class="bloc"><p class="note">${ic('alert')}<span>Tes réussites ne s'affichent pas pour l'instant. Réessaie plus tard.</span></p></section>`:d.mot||d.reussites.length?`<section class="bloc"><h2>Rien qu'à moi</h2><div class="carte">${d.mot?`<p class="cap">Mon mot</p><p class="gros">${esc(d.mot)}</p>`:''}${d.reussites.length?`<p class="cap" style="margin-top:14px">Mes réussites</p><ul class="mtre">${d.reussites.slice(-5).reverse().map(x=>`<li><span>${esc(x.t)}</span><button class="lien" data-a="mtsup" data-v="${esc(x.k)}" aria-label="Effacer cette réussite">Effacer</button></li>`).join('')}</ul>`:''}</div></section>`:''}
+ <section class="bloc"><p class="note">${ic('lock')}<span>Ton mot et tes réussites : tes coachs ne les voient pas. Ils voient seulement combien d'exercices tu as faits.</span></p></section>`}
 {const o=vInner;vInner=function(){const P=P0();
  if(!P.profil.ig)return hero('Mindset','Le mental, ça se travaille aussi.','',IMG.hall)+`<div class="in">${blocMental(P)}<p class="mu pt" style="margin:18px 0">L'Académie propose aussi à certains joueurs un parcours de huit semaines, Inner Game. Parles-en à ton coach si ça t'intéresse.</p></div>`;
  // Parcours ouvert : les exercices guidés remplacent la liste « Mes outils », le reste du carnet ne change pas.
@@ -91,7 +92,7 @@ function blocMental(P){const c=conseil(P),d=priv();
 let mtT=null;
 const mtStop=()=>{clearInterval(mtT);mtT=null};
 {const o=fermer;fermer=function(){mtStop();o()}}
-const mtX=()=>MENT.find(x=>x.id===V.mt.id);
+const mtX=()=>V.mt.id===LANCER.id?LANCER:MENT.find(x=>x.id===V.mt.id);
 function fMent(){const M=V.mt,x=mtX(),n=x.e.length,s=x.e[M.i],T=(t,p)=>`<h2>${A$(t)}</h2>${p?`<p class="pr">${A$(p)}</p>`:''}`;let c,b=bt('mtok','Suivant','','dr'),l='';
  if(!s){c=T('Bien joué.',x.fin);b=bt('mtfin','Terminer','','check')}
  else if(s.souffle){c=T('Respire avec le cercle.','Arrête si tu ne te sens pas bien.')+`<div class="souffle" id="mtc">60</div><p id="mts" class="pr" aria-live="polite">Une minute.</p>`;b=bt('mtsouf','Commencer','','play');l=`<button class="lien" data-a="mtok">Passer</button>`}
@@ -114,7 +115,7 @@ ACT.mtok=async()=>{const M=V.mt,s=mtX().e[M.i];let fn=null;
  else if(s&&s.routine){if(!M.r.length)return toast('Touche au moins un geste.');const r=M.r.slice();fn=d=>{d.routine=r}}
  if(fn){occupe(true);const ok=(PRIVE.pret()||await PRIVE.lire())&&await PRIVE.changer(fn);occupe(false);if(V.mt!==M||V.sur!==fMent)return;if(!ok)toast("Pas encore enregistré. Tu peux quand même continuer.")}
  mtAvance()};
-ACT.mtfin=()=>{const P=P0();P.mental=P.mental||{};const j=P.mental.jours=P.mental.jours||{};j[today()]=(j[today()]||0)+1;garder();fermer();toast("C'est fait.");render()};
+ACT.mtfin=()=>{const f=V.mt.retour;if(f){ouvrir(f);const n=$('#mtlf');if(n)n.scrollIntoView({block:'center'});return}const P=P0();P.mental=P.mental||{};const j=P.mental.jours=P.mental.jours||{};j[today()]=(j[today()]||0)+1;garder();fermer();toast("C'est fait.");render()};
 ACT.mtsup=async v=>{const ok=await PRIVE.changer(d=>{d.reussites=d.reussites.filter(x=>x.k!==v)});if(!ok)toast("Ce n'est pas effacé. Réessaie.");render()};
 // Six respirations de dix secondes : quatre pour inspirer, six pour expirer.
 ACT.mtsouf=(v,e)=>{const b=$('#mtc'),t=$('#mts');if(!b||mtT)return;const lent=matchMedia('(prefers-reduced-motion:reduce)').matches;let s=0;e.style.visibility='hidden';
@@ -122,6 +123,15 @@ ACT.mtsouf=(v,e)=>{const b=$('#mtc'),t=$('#mts');if(!b||mtT)return;const lent=ma
   if(p===0){if(!lent){b.style.transition='transform 4s ease-in-out';b.style.transform='scale(1)'}t.textContent='Inspire par le nez…'}
   if(p===4){if(!lent){b.style.transition='transform 6s ease-in-out';b.style.transform='scale(.6)'}t.textContent='Expire par la bouche…'}
   b.textContent=60-s;s++};f();mtT=setInterval(f,1000)};
+
+/* ---------- La routine, dans la fiche de l'exercice de tir ---------- */
+// Seulement sur l'appareil du joueur : un coach qui ouvre la même fiche ne voit rien de plus.
+function carteLancer(){if(V.mode!=='joueur'||!PRIVE.qui())return'';const r=priv().routine;
+ return`<div class="carte" id="mtlf" style="margin-top:16px"><h3>Ma routine à moi</h3>${!PRIVE.pret()?`<p>${PRIVE.ko?"Ta routine ne s'affiche pas pour l'instant. Réessaie plus tard.":'Ta routine arrive…'}</p>`:`${r.length?`<ol class="et">${r.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p>Choisis tes gestes. Ça prend une minute.</p>'}<div style="margin-top:14px">${bt('mtlf',r.length?'Changer ma routine':'Construire ma routine',r.length?'':'or','target')}</div>`}<p class="mu pt" style="margin-top:10px">Tes coachs ne la voient pas.</p></div>`}
+{const o=fExo;fExo=function(id,k){const h=o(id,k);return id===LANCER.fiche?h.replace('<ol class="et"',t=>carteLancer()+t):h}}
+// Une fois la routine gardée, on revient à la fiche d'où l'on vient.
+ACT.mtlf=()=>{const f=V.sur;ACT.mt(LANCER.id);V.mt.retour=f};
+PRIVE.apres.push(()=>{if(V.sur&&V.sur!==fMent&&$('#mtlf'))ouvrir(V.sur)});
 
 /* ---------- Trouver de l'aide ---------- */
 const fAideM=()=>feuille('Tu n\'es pas seul'+(P0().profil.accord==='f'?'e':''),`<p style="font-size:18px"><b>Parle à un adulte en qui tu as confiance.</b></p><p>Un parent, un coach, un prof, l'infirmière du collège ou du lycée.</p>
