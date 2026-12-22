@@ -1,9 +1,10 @@
--- Ce que le joueur garde pour lui : préparation mentale et carnet Inner Game.
+-- Ce que le joueur garde pour lui : préparation mentale, carnet, Inner Game
+-- et tout ce qu'il décoche dans « ce que je partage ».
 -- Seul le joueur peut lire et modifier sa ligne. Les coachs n'y ont pas accès, même en contournant l'application.
 -- Rappel : les personnes qui administrent le projet Supabase peuvent techniquement lire toute la base.
 create table if not exists public.prive (
   id uuid primary key references public.profils on delete cascade,
-  data jsonb not null default '{}'::jsonb check (pg_column_size(data) < 100000),
+  data jsonb not null default '{}'::jsonb check (pg_column_size(data) < 1000000),
   updated_at timestamptz not null default now()
 );
 alter table public.prive enable row level security;

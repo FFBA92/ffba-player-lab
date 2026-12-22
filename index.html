@@ -486,7 +486,8 @@ function pick(S,P,k,env,used,o){
 }
 function charge(P){const s=semOf(P),n=s.flat().filter(e=>['acad','club','indiv','match'].includes(e)).length,j=(P.profil.age||15)<=R.CHARGE.jeune;const f=j?R.CHARGE.fortejeune:R.CHARGE.forte;return{n,niv:n>=f?2:n>=R.CHARGE.normal?1:0,txt:['légère','équilibrée','forte'][n>=f?2:n>=R.CHARGE.normal?1:0]}}
 function programme(S,P,A){
- A=A||analyse(P);const sem=semOf(P),ch=charge(P),used=new Set(),days=[];let nA=0,nC=0,nP=0,nI=0;
+ // Côté coach, si le joueur garde ses ressentis pour lui, on suit les priorités calculées sur son appareil.
+ A=A||(V.mode==='coach'&&P.guide?Object.assign(analyse(P),P.guide):analyse(P));const sem=semOf(P),ch=charge(P),used=new Set(),days=[];let nA=0,nC=0,nP=0,nI=0;
  const totA=sem.flat().filter(e=>e==='acad').length,hasI=sem.flat().includes('indiv');
  const veille=i=>i<6&&sem[i+1].includes('match'),apres=i=>i>0&&sem[i-1].includes('match');
  const stop=A.stop,ord=['acad','indiv','club','perso','match','recup'];
@@ -614,7 +615,7 @@ function lire(p){const a=p.split('.');let o=root(a[0]);for(const k of a.slice(1)
 function poser(p,v){const a=p.split('.');let o=root(a[0]);for(const k of a.slice(1,-1)){if(!o[k])o[k]={};o=o[k]}o[a[a.length-1]]=v}
 
 /* Toute modification passe ici : on compare la lecture avant et après, et on dit au joueur ce qui a changé. */
-function change(fn){const P=P0();if(!P)return fn();const a=analyse(P),w=programme(S,P,a);fn();const b=analyse(P),x=programme(S,P,b),c=[];
+function change(fn){const P=P0();if(!P)return fn();if(V.mode==='coach'&&P.guide){fn();garder();return[]}const a=analyse(P),w=programme(S,P,a);fn();const b=analyse(P),x=programme(S,P,b),c=[];
  if(a.ax1!==b.ax1)c.push(`Axe prioritaire : ${SK[a.ax1].n} devient ${SK[b.ax1].n}.`);
  if(a.ax2!==b.ax2)c.push(`Axe secondaire : ${SK[a.ax2].n} devient ${SK[b.ax2].n}.`);
  if(a.mental!==b.mental)c.push(`Défi mental : ${SK[a.mental].n} devient ${SK[b.mental].n}.`);
@@ -792,7 +793,7 @@ function vProgres(){const P=P0(),s=tri(P).reverse().slice(-8),M=MET[V.met],W=pro
  <section class="bloc"><h2>Mes distinctions</h2><div class="carte"><p class="mu">Elles récompensent ce que tu fais, pas ton niveau. Un coach les valide.</p>${BADGES.map(b=>{const x=P.badges[b[0]]||{};return`<button class="badge ${x.st||''}" data-a="badge" data-v="${b[0]}"><span class="rd">${ic(b[3])}</span><span class="g" style="flex:1"><b>${b[1]}</b><br><span class="mu">${b[2]}</span></span><span class="tag ${x.st==='ok'?'d':''}">${x.st==='ok'?'Obtenue':x.st==='demande'?'En attente':'À décrocher'}</span></button>`}).join('')}</div></section></div>`}
 
 /* ---------- ESPACE COACH ----------
-   Le coach ne voit que ce que le joueur partage. Les réponses Inner Game sont dans la table « prive » (prive.js) : seule la copie des éléments cochés arrive ici. */
+   Le coach ne reçoit que ce que le joueur partage : le reste est retiré de la fiche avant l'envoi (fichePublique, prive.js). Les réponses Inner Game sont dans la table « prive » (prive.js) : seule la copie des éléments cochés arrive ici. */
 const vis=P=>{const Q=JSON.parse(JSON.stringify(P)),p=P.partage;Q.matchs.forEach(m=>{if(!p.ressenti)m.ress={};if(!p.diff){m.diff=[];m.libre='';m.rep={}}if(!p.moments)m.mom={}});if(!p.regard){Q.regards.joueur={};Q.radar.auto0=[];Q.radar.auto1=[]}if(!p.ambition){Q.profil.joueur='';Q.profil.change=''}const g=P.ig.part||{},u=P.ig.vu||{};Q.ig={debut:P.ig.debut,vu:{repere:g.repere?u.repere||'':null,jours:g.jours&&u.jours||null,quest:g.quest&&u.quest||null}};return Q};
 const ROLES=[['Alexandre','Head coach'],['William','Coach'],['Responsable','Direction autorisée'],['Coach de club','Accès limité, sur autorisation']];
 const club=()=>V.role==='Coach de club';
@@ -1006,7 +1007,9 @@ const quand=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('fr-
 const ECR=Object.fromEntries(NAV.map(n=>[n[0],n[2]]));
 const partageDe=()=>({custom:S.custom||[],fred:S.fred,fredm:S.fredm||{}});
 function poserPartage(r){const d=(r&&r.data)||{};if(Array.isArray(d.custom))S.custom=d.custom;if(objet(d.fred))S.fred=d.fred;if(objet(d.fredm))S.fredm=d.fredm;BASEP=JSON.stringify(partageDe())}
-function poserJoueur(r){S.players[r.id]=norme(r.id,r.data);BASE[r.id]={s:JSON.stringify(S.players[r.id]),v:r.version}}
+// La fiche reçue, complétée par ce que le joueur ne partage pas quand c'est lui qui la lit (prive.js).
+const recu=(id,p)=>{const n=norme(id,p);return MOI&&MOI.role==='joueur'?fichePleine(n,PRIVE.pret()?PRIVE.d.fiche:null):n};
+function poserJoueur(r){S.players[r.id]=recu(r.id,r.data);BASE[r.id]={s:JSON.stringify(S.players[r.id]),v:r.version}}
 function occupe(b){document.querySelectorAll('#app button, #sur button').forEach(x=>x.disabled=b)}
 
 /* ---------- Enregistrement ---------- */
@@ -1019,24 +1022,27 @@ async function synchro(){if(!SB||!MOI)return;if(enCours){encore=true;return}enCo
  enCours=false;
  if(!ok&&Date.now()-alerteVue>30000){alerteVue=Date.now();toast("Connexion perdue : tes changements partiront dès qu'elle revient.")}
  if(encore){encore=false;synchro()}else if(!ok){clearTimeout(tSync);tSync=setTimeout(synchro,5000)}}
-async function ecrire(id,s){let loc=JSON.parse(s),b=BASE[id];
+async function ecrire(id,s){let loc=JSON.parse(s),b=BASE[id];const moi=MOI.role==='joueur';
+ // D'abord mettre à l'abri ce qui n'est pas partagé, ensuite seulement l'enlever de la fiche.
+ if(moi&&!await PRIVE.envoyer())throw new Error('Données privées non enregistrées');
+ const envoi=()=>moi?fichePublique(loc):loc;
  for(let k=0;k<4;k++){
-  if(!b){const{data,error}=await SB.from('joueurs').insert({id,data:loc}).select('version').single();
+  if(!b){const{data,error}=await SB.from('joueurs').insert({id,data:envoi()}).select('version').single();
    if(!error){BASE[id]={s:JSON.stringify(loc),v:data.version};reporte(id,s,loc);return}
    if(error.code!=='23505')throw error}
-  else{const{data,error}=await SB.from('joueurs').update({data:loc}).eq('id',id).eq('version',b.v).select('version');
+  else{const{data,error}=await SB.from('joueurs').update({data:envoi()}).eq('id',id).eq('version',b.v).select('version');
    if(error)throw error;
    if(data&&data.length){BASE[id]={s:JSON.stringify(loc),v:data[0].version};reporte(id,s,loc);return}}
   // Quelqu'un a enregistré entre-temps : on relit et on fusionne.
   const{data:r,error:e2}=await SB.from('joueurs').select('data,version').eq('id',id).single();if(e2)throw e2;
-  const rem=norme(id,r.data);if(b)loc=fusion(JSON.parse(b.s),loc,rem);b={s:JSON.stringify(rem),v:r.version}}
+  const rem=recu(id,r.data);if(b)loc=fusion(JSON.parse(b.s),loc,rem);b={s:JSON.stringify(rem),v:r.version}}
  throw new Error('Conflit d\'enregistrement')}
 function reporte(id,s,loc){const cur=S.players[id];if(!cur)return;const c=JSON.stringify(cur),l=JSON.stringify(loc);if(c===l||l===s)return;S.players[id]=c===s?loc:fusion(JSON.parse(s),cur,loc);if(!V.d)render()}
 // Une modification arrive d'un autre appareil (le coach, ou le joueur sur son téléphone).
-function distant(r){const b=BASE[r.id];if(b&&b.v>=r.version)return;const rem=norme(r.id,r.data),cur=S.players[r.id];
+function distant(r){const b=BASE[r.id];if(b&&b.v>=r.version)return;const rem=recu(r.id,r.data),cur=S.players[r.id];
  if(MOI.role!=='coach'&&r.id!==MOI.id)return;
  S.players[r.id]=!cur||!b||JSON.stringify(cur)===b.s?rem:fusion(JSON.parse(b.s),cur,rem);
- BASE[r.id]={s:JSON.stringify(rem),v:r.version};if(!V.d)render()}
+ BASE[r.id]={s:JSON.stringify(rem),v:r.version};if(MOI.role==='joueur')PRIVE.lire();if(!V.d)render()}
 
 /* ---------- Connexion ---------- */
 vAccueil=function(){const L=V.lg,a=V.auth;let h='';
@@ -1081,6 +1087,7 @@ async function demarrer(u,force){if(MOI&&MOI.id===u.id&&!force)return;V.auth='ch
   if(error)throw error;
   if(!pr){await SB.auth.signOut();V.err2="Ce compte n'est relié à aucun accès de l'Académie.";V.auth='login';return render(1)}
   MOI=pr;
+  if(pr.role==='joueur'&&!await PRIVE.lire())throw new Error('Données privées illisibles');
   const[ps,pa,js]=await Promise.all([SB.from('profils').select('id,prenom,role,fonction'),SB.from('partage').select('data').eq('id',1).maybeSingle(),pr.role==='coach'?SB.from('joueurs').select('id,data,version'):SB.from('joueurs').select('id,data,version').eq('id',u.id)]);
   NOMS={};(ps.data||[]).forEach(p=>NOMS[p.id]=p);poserPartage(pa.data);
   S.players={};BASE={};(js.data||[]).forEach(poserJoueur);
@@ -1146,6 +1153,11 @@ ACT.copiercode=async v=>{const i=INV.find(x=>x.code===v);if(!i)return;const t=`B
 ACT.supcode=v=>confirmer('Supprimer ce code ?',"Il ne pourra plus servir à créer un accès.",'supcode2','Supprimer',v);
 ACT.supcode2=async v=>{fermer();const{error}=await SB.from('invitations').delete().eq('code',v).is('utilise_par',null).is('utilise_le',null);if(error)return toast("Le code n'a pas été supprimé.");INV=INV.filter(x=>x.code!==v);render()};
 
+</script>
+<!-- Chargés avant le démarrage : une session déjà ouverte en a besoin tout de suite -->
+<script src="prive.js"></script>
+<script src="mental.js"></script>
+<script>
 /* ---------- Démarrage ---------- */
 if(window.supabase&&CFG.url&&CFG.cle&&!/COLLE/.test(CFG.url+CFG.cle)){
  SB=window.supabase.createClient(CFG.url,CFG.cle);
@@ -1159,7 +1171,5 @@ if(window.supabase&&CFG.url&&CFG.cle&&!/COLLE/.test(CFG.url+CFG.cle)){
 render(1);
 
 </script>
-<script src="prive.js"></script>
-<script src="mental.js"></script>
 </body>
 </html>
