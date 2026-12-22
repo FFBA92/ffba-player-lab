@@ -1010,7 +1010,7 @@ ACT.inscription=async()=>{const L=V.lg,code=L.code.trim().toUpperCase();V.err2='
  occupe(true);const{data:ok,error:e1}=await SB.rpc('verifier_code',{c:code,mail:L.email.trim()});
  if(e1||!ok){occupe(false);V.err2="Ce code n'est pas valable : il a déjà servi, ou il est réservé à une autre adresse e-mail.";return render()}
  const{data,error}=await SB.auth.signUp({email:L.email.trim(),password:L.mdp,options:{data:{code,prenom:L.prenom.trim()},emailRedirectTo:retour()}});occupe(false);
- if(error){V.err2=/registered|exists/i.test(error.message)?'Cette adresse a déjà un accès : connecte-toi.':"L'accès n'a pas pu être créé. Vérifie ton code et réessaie.";return render()}
+ if(error){const m=(error.code||'')+' '+error.message;V.err2=/registered|exists/i.test(m)?'Cette adresse a déjà un accès : connecte-toi.':/email_address_invalid|email.*invalid/i.test(m)?"Cette adresse e-mail n'est pas acceptée. Vérifie-la, ou utilise une autre adresse.":/weak_password|password/i.test(m)?'Ce mot de passe est trop simple : choisis-en un plus long.':/rate|too many/i.test(m)?'Trop de tentatives : attends quelques minutes puis réessaie.':"L'accès n'a pas pu être créé. Réessaie dans un instant.";return render()}
  if(!data.session){V.auth='attente';render(1)}};
 ACT.oubli=async()=>{const e=V.lg.email.trim();V.err2='';if(!e){V.err2='Indique ton adresse e-mail.';return render()}
  occupe(true);await SB.auth.resetPasswordForEmail(e,{redirectTo:retour()});occupe(false);toast('Si un accès existe pour cette adresse, un lien vient de partir.');V.auth='login';render(1)};
