@@ -603,7 +603,7 @@ const IC={tele:'<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h
 const ic=(n,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||IC.info}</svg>`;
 const esc=s=>String(s===null||s===undefined?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PH='img/';
-const IMG={hall:PH+'11/clichy-hall-grande-salle-2400.webp','Dr. Dish':PH+'11/machine-rebond-2400-684x1024.webp','BlazePod':PH+'11/blazepod-2400.webp','Vidéo':PH+'12/analyse-video-fred-hd-2400.webp','Préparation physique':PH+'12/salle-musculation-propre-2400-766x1024.webp','Récupération':PH+'11/recuperation-bottes-2400-768x1024.webp'};
+const IMG={hall:PH+'11/clichy-hall-grande-salle-2400.webp','Dr. Dish':PH+'11/machine-rebond-2400-684x1024.webp','BlazePod':PH+'11/blazepod-2400.webp','Vidéo':PH+'12/analyse-video-fred-hd-2400.webp','Préparation physique':PH+'12/salle-musculation-propre-2400-766x1024.webp'};
 const COURT='<svg class="court" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.500" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="36"/><path d="M100 8v184M8 100h184M36 34c36 32 36 100 0 132M164 34c-36 32-36 100 0 132"/></svg>';
 
 let S,V={mode:'accueil',tab:'semaine',jour:dow(today()),met:'pts',src:'auto',tout:false,complet:false,f:{q:'',t:'',k:'',n:'',s:'',moi:false,fa:'',ss:'',l:''},fc:{q:'',fa:'',ss:'',l:'',t:'',k:'',n:'',s:''}},PERSIST=true;
