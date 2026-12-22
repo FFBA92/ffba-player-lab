@@ -113,7 +113,7 @@ const fTir=()=>feuille('Noter mes tirs',`${choix(Object.entries(ZON).map(([k,x])
 /* ---------- Mon coach ---------- */
 const DEBUTS=["Je n'ai pas compris…",'Je manque de confiance quand…','Comment faire pour…'];
 function vCoachJ(){const vs=PL_VOLETS.filter(v=>v.place==='coach');
- return tetiere('Mon coach','Pose ta question. Il te répond ici.')+`<div class="in"><section class="une"><label><h2>Ma question</h2><textarea id="msgtxt" data-b="V.msg" maxlength="2000" placeholder="Écris ici">${esc(V.msg)}</textarea></label>${V.ecr?`<p class="mu pt" style="font-size:15px;margin-top:6px">À propos de : ${esc(V.ecr)}</p>`:''}<div class="chips" style="margin-top:12px">${DEBUTS.map(x=>`<button class="chip" data-a="debut" data-v="${esc(x)}">${x}</button>`).join('')}</div>${bt('envoyer','Envoyer','w','dr')}</section>
+ return tetiere('Mon coach','Pose ta question. Il te répond ici.')+`<div class="in"><section class="une">${typeof choixDest==='function'?choixDest():''}<label><h2>Ma question</h2><textarea id="msgtxt" data-b="V.msg" maxlength="2000" placeholder="Écris ici">${esc(V.msg)}</textarea></label>${V.ecr?`<p class="mu pt" style="font-size:15px;margin-top:6px">À propos de : ${esc(V.ecr)}</p>`:''}<div class="chips" style="margin-top:12px">${DEBUTS.map(x=>`<button class="chip" data-a="debut" data-v="${esc(x)}">${x}</button>`).join('')}</div>${bt('envoyer','Envoyer','w','dr')}</section>
  ${vs.length?`<div class="bloc">${vs.map(v=>rang('tab',v.id,v.icone,v.nom,v.phrase)).join('')}</div>`:''}<section class="bloc"><h2>Nos échanges</h2>${fil(MOI.id)}</section></div>`}
 
 /* ---------- Plus ---------- */
