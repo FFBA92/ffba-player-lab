@@ -117,7 +117,7 @@ function vCoachJ(){const vs=PL_VOLETS.filter(v=>v.place==='coach');
  ${vs.length?`<div class="bloc">${vs.map(v=>rang('tab',v.id,v.icone,v.nom,v.phrase)).join('')}</div>`:''}<section class="bloc"><h2>Nos échanges</h2>${fil(MOI.id)}</section></div>`}
 
 /* ---------- Plus ---------- */
-function vPlus(){return tetiere('Plus','')+`<div class="in" style="margin-top:-56px;position:relative">${PL_VOLETS.filter(v=>v.place!=='coach').map(v=>rang('tab',v.id,v.icone,v.nom,v.phrase)).join('')}${rang('tab','exos','dumbbell','Tous les exercices','Pour travailler autre chose')}${rang('tab','inner','heart','Inner Game','Mes outils pour la tête')}${rang('tab','profil','user','Mon profil','Mes infos et ce que je partage')}${rang('sortir','','lock','Se déconnecter','')}</div>`}
+function vPlus(){return tetiere('Plus','')+`<div class="in" style="margin-top:-56px;position:relative">${PL_VOLETS.filter(v=>v.place!=='coach').map(v=>rang('tab',v.id,v.icone,v.nom,v.phrase)).join('')}${rang('tab','exos','dumbbell','Tous les exercices','Pour travailler autre chose')}${volet('mental')?'':rang('tab','inner','heart','Inner Game','Mes outils pour la tête')}${rang('tab','profil','user','Mon profil','Mes infos et ce que je partage')}${rang('sortir','','lock','Se déconnecter','')}</div>`}
 
 /* ---------- Fiche d'exercice : l'essentiel d'abord ---------- */
 {const complet=fExo;fExo=function(id,k){if(V.mode!=='joueur')return complet(id,k);const e=exo(S,id),P=P0();if(!e)return'';const d=k?((P.week.done||{})[k]||null):null,bl=k&&e.phys&&!(P.week.valid&&V.W&&P.week.valid.sign===V.W.sign);
