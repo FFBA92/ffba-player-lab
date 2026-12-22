@@ -117,17 +117,26 @@ function ecouter(){if(canal)SB.removeChannel(canal);
   .subscribe()}
 function nonLus(jid){if(!MOI)return 0;return MSG.filter(m=>m.auteur_id!==MOI.id&&!m.lu&&(MOI.role==='coach'?m.auteur_id===m.joueur_id&&(!jid||m.joueur_id===jid):true)).length}
 const nomDe=m=>m.auteur_id===MOI.id?'Toi':m.auteur_id===m.joueur_id?((S.players[m.joueur_id]||{profil:{}}).profil.prenom||(NOMS[m.auteur_id]||{}).prenom||'Joueur'):((NOMS[m.auteur_id]||{}).prenom||'Coach');
+// Les coachs à qui un joueur peut adresser sa question (par fonction).
+const DEST_FONCTIONS=['Coach Académie','Direction'];
+function coachsDest(){return Object.values(NOMS).filter(p=>p.role==='coach'&&DEST_FONCTIONS.includes(p.fonction)).sort((a,b)=>(a.prenom||'').localeCompare(b.prenom||'','fr'))}
+const pourQui=m=>m.pour?(m.pour===MOI.id?'toi':((NOMS[m.pour]||{}).prenom||'un coach')):'';
+function destActuel(){const l=coachsDest();if(!l.length)return null;if(l.length===1)return l[0].id;if(V.dest==='tous')return null;if(V.dest&&l.some(c=>c.id===V.dest))return V.dest;
+ const d=[...MSG].reverse().find(m=>m.auteur_id===MOI.id&&m.pour&&l.some(c=>c.id===m.pour));return d?d.pour:null}
+function choixDest(){const l=coachsDest();if(!l.length)return'';if(l.length===1)return`<p class="mu pt" style="margin-top:6px">Ta question part à ${esc(l[0].prenom||'ton coach')}.</p>`;const d=destActuel()||'tous';
+ return`<div class="ch" style="margin-top:14px"><span>À qui veux-tu écrire ?</span><div class="chips">${l.map(c=>[c.id,c.prenom||'Coach']).concat([['tous','Tous mes coachs']]).map(([k,n])=>`<button class="chip ${d===k?'on':''}" aria-pressed="${d===k}" data-a="dest" data-v="${esc(k)}">${esc(n)}</button>`).join('')}</div></div>`}
+ACT.dest=v=>{V.dest=v;rafraichir()};
 function fil(jid){const l=MSG.filter(m=>m.joueur_id===jid);
  if(!l.length)return`<p class="mu">${MOI.role==='coach'?"Pas encore de question de ce joueur.":"Pose ta première question : tes coachs la voient dans leur espace et te répondent ici."}</p>`;
- return`<div class="fil">${l.map(m=>`<div class="bul2 ${m.auteur_id===MOI.id?'moi':''}"><p class="qui2">${esc(nomDe(m))} · ${esc(quand(m.created_at))}${m.ecran?' · depuis '+esc(m.ecran):''}</p><p>${esc(m.texte)}</p></div>`).join('')}</div>`}
-const fQuestions=()=>feuille('Mes questions au coach',`${fil(MOI.id)}<label class="ch" style="margin-top:16px"><span>Ta question</span><textarea id="msgtxt" data-b="V.msg" maxlength="2000" placeholder="Écris ta question à tes coachs">${esc(V.msg)}</textarea></label>${V.ecr?`<p class="mu pt" style="margin-top:6px">Envoyée depuis : ${esc(V.ecr)}</p>`:''}<div class="li wrap" style="margin-top:12px">${bt('envoyer','Envoyer','','dr')}</div>`);
+ return`<div class="fil">${l.map(m=>`<div class="bul2 ${m.auteur_id===MOI.id?'moi':''}"><p class="qui2">${esc(nomDe(m))}${m.pour?' → '+esc(pourQui(m)):''} · ${esc(quand(m.created_at))}${m.ecran?' · depuis '+esc(m.ecran):''}</p><p>${esc(m.texte)}</p></div>`).join('')}</div>`}
+const fQuestions=()=>feuille('Mes questions au coach',`${fil(MOI.id)}${choixDest()}<label class="ch" style="margin-top:16px"><span>Ta question</span><textarea id="msgtxt" data-b="V.msg" maxlength="2000" placeholder="Écris ta question à tes coachs">${esc(V.msg)}</textarea></label>${V.ecr?`<p class="mu pt" style="margin-top:6px">Envoyée depuis : ${esc(V.ecr)}</p>`:''}<div class="li wrap" style="margin-top:12px">${bt('envoyer','Envoyer','','dr')}</div>`);
 function basFil(){const f=document.querySelector('#sur .fil, #app .fil');if(f&&f.lastElementChild)f.lastElementChild.scrollIntoView({block:'nearest'})}
 ACT.questions=()=>{ffin();V.ecr=V.mode==='joueur'?(ECR[V.tab]||''):'';ouvrir(fQuestions);marquerLu();setTimeout(basFil,0)};
 ACT.envoyer=async()=>{const t=String(V.msg||'').trim();if(!t)return toast(MOI.role==='coach'?'Écris ta réponse.':'Écris ta question.');
  const jid=MOI.role==='coach'?V.pid:MOI.id;if(!jid)return;occupe(true);
- const{data,error}=await SB.from('messages').insert({joueur_id:jid,auteur_id:MOI.id,texte:t,ecran:MOI.role==='coach'?null:(V.ecr||null)}).select().single();occupe(false);
+ const{data,error}=await SB.from('messages').insert({joueur_id:jid,auteur_id:MOI.id,texte:t,ecran:MOI.role==='coach'?null:(V.ecr||null),...(MOI.role==='coach'?{}:{pour:destActuel()})}).select().single();occupe(false);
  if(error)return toast("Le message n'est pas parti. Réessaie.");
- if(!MSG.some(x=>x.id===data.id))MSG.push(data);V.msg='';toast(MOI.role==='coach'?'Réponse envoyée.':'Question envoyée à tes coachs.');rafraichir();setTimeout(basFil,0)};
+ if(!MSG.some(x=>x.id===data.id))MSG.push(data);V.msg='';toast(MOI.role==='coach'?'Réponse envoyée.':(data.pour?'Question envoyée à '+((NOMS[data.pour]||{}).prenom||'ton coach')+'.':'Question envoyée à tes coachs.'));rafraichir();setTimeout(basFil,0)};
 async function marquerLu(){if(!MOI)return;let ids;
  if(MOI.role==='coach'){if(V.mode!=='coach'||!V.pid||V.sub!=='questions')return;ids=MSG.filter(m=>m.joueur_id===V.pid&&m.auteur_id===m.joueur_id&&!m.lu).map(m=>m.id)}
  else{if(V.sur!==fQuestions)return;ids=MSG.filter(m=>m.auteur_id!==MOI.id&&!m.lu).map(m=>m.id)}
@@ -139,9 +148,10 @@ function rafraichir(){if(!MOI)return;if(V.sur===fQuestions){const t=document.get
 /* ---------- Espace coach : questions et accès ---------- */
 function qLab(){const n=nonLus();return'Questions'+(n?` (${n})`:'')}
 const dern=id=>{const l=MSG.filter(m=>m.joueur_id===id);return l.length?Date.parse(l[l.length-1].created_at):0};
-function vBoite(){const ids=[...new Set(MSG.map(m=>m.joueur_id))].sort((a,b)=>dern(b)-dern(a));
+const pourMoi=id=>MSG.some(m=>m.joueur_id===id&&m.auteur_id===m.joueur_id&&!m.lu&&m.pour===MOI.id);
+function vBoite(){const ids=[...new Set(MSG.map(m=>m.joueur_id))].sort((a,b)=>(pourMoi(b)-pourMoi(a))||(dern(b)-dern(a)));
  return`<h1 style="margin:10px 0 16px">Questions des joueurs</h1>${ids.length?'':`<div class="carte"><p>Aucune question pour l'instant. Les joueurs posent leurs questions depuis n'importe quel écran de leur application.</p></div>`}<div class="cols d">${ids.map(id=>{const l=MSG.filter(m=>m.joueur_id===id),d=l[l.length-1],n=nonLus(id),p=S.players[id];
-  return`<button class="carte" style="width:100%;text-align:left" data-a="voirq" data-v="${esc(id)}"><div class="li ent"><h3>${esc(p?p.profil.prenom:(NOMS[id]||{}).prenom||'Joueur')}</h3>${n?`<span class="tag">${n} nouvelle${n>1?'s':''}</span>`:''}</div><p class="mu pt" style="margin-top:6px">${esc(nomDe(d))} · ${esc(quand(d.created_at))}${d.ecran?' · depuis '+esc(d.ecran):''}</p><p style="margin-top:6px">${esc(d.texte.length>160?d.texte.slice(0,160)+'…':d.texte)}</p></button>`}).join('')}</div>`}
+  return`<button class="carte" style="width:100%;text-align:left" data-a="voirq" data-v="${esc(id)}"><div class="li ent"><h3>${esc(p?p.profil.prenom:(NOMS[id]||{}).prenom||'Joueur')}</h3><span class="li" style="gap:6px">${pourMoi(id)?'<span class="tag">Pour toi</span>':''}${n?`<span class="tag">${n} nouvelle${n>1?'s':''}</span>`:''}</span></div><p class="mu pt" style="margin-top:6px">${esc(nomDe(d))}${d.pour?' → '+esc(pourQui(d)):''} · ${esc(quand(d.created_at))}${d.ecran?' · depuis '+esc(d.ecran):''}</p><p style="margin-top:6px">${esc(d.texte.length>160?d.texte.slice(0,160)+'…':d.texte)}</p></button>`}).join('')}</div>`}
 ACT.voirq=v=>{if(!S.players[v])return toast("Ce joueur n'a pas encore rempli son profil.");V.pid=v;V.sub='questions';V.o=null;V.msg='';render(1);marquerLu();setTimeout(basFil,0)};
 function cQuestions(P){return`<section class="bloc"><h2>Questions de ${esc(P.profil.prenom)}</h2><div class="carte">${fil(P.id)}<label class="ch" style="margin-top:16px"><span>Ta réponse</span><textarea id="msgtxt" data-b="V.msg" maxlength="2000" placeholder="Réponds au joueur">${esc(V.msg)}</textarea></label><div class="li wrap" style="margin-top:12px">${bt('envoyer','Envoyer','','dr')}</div></div></section>`}
 {const o=ACT.csub;ACT.csub=v=>{V.msg='';o(v);marquerLu();if(v==='questions')setTimeout(basFil,0)}}
