@@ -47,7 +47,7 @@ body.j .nav{grid-template-columns:repeat(5,1fr)}body.j .nav button{font-size:12p
 </style>`);
 
 /* ---------- Cadre : en-tête, retour, cinq onglets ---------- */
-cadre=function(h){const P=P0(),n=nonLus(),pa=parentDe(V.tab),act=pa||V.tab;
+cadre=function(h){const P=P0(),n=nonLus()+(typeof vNouv==='function'?vNouv().length:0),pa=parentDe(V.tab),act=pa||V.tab;
  return`<header class="tete"><img src="${LOGO}" alt="FFBA"><div class="nm">FFBA Player Lab<span>${esc(P.profil.prenom)}</span></div><button class="fdbt" data-a="fredliste" aria-label="Les messages de Fred" style="background-image:url('${TETE}')"></button></header><main class="page" id="page">${pa&&!V.d?`<button class="ret" data-a="tab" data-v="${pa}">${ic('gauche')}Retour</button>`:''}${h}</main>${V.neuf?'':`<nav class="nav" aria-label="Espaces"><img class="log" src="${LOGO}" alt="">${NAV.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${act===x[0]?'on':''}" ${act===x[0]?'aria-current="page"':''} aria-label="${x[2]}${x[0]==='coach'&&n?`, ${n} réponse${n>1?'s':''} à lire`:''}">${ic(x[3])}<span class="court-n">${x[1]}</span><span class="long">${x[2]}</span>${x[0]==='coach'&&n?`<b class="pn">${n}</b>`:''}</button>`).join('')}</nav>`}`};
 const tetiere=(t,p)=>`<div class="jh">${COURT}<div class="in"><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div></div>`;
 const rang=(a,v,i,t,p)=>`<button class="rang" data-a="${a}" ${v?`data-v="${esc(v)}"`:''}>${ic(i)}<span class="g"><b>${t}</b>${p?`<br><span class="mu pt">${p}</span>`:''}</span>${ic('dr','s')}</button>`;
