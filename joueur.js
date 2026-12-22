@@ -14,6 +14,7 @@
      P.carnet = {'2026-12-22':{f:'forme'|'ok'|'fatigue'|'mal', t:'…'}}   t = COPIE d'une page que le joueur a choisi de montrer
      PRIVE.d.carnet = {'2026-12-22':{t:'…'}, 'm-<id du match>':{t:'…',d:'2026-12-19'}}   toutes ses pages, lisibles par lui seul (prive.js)
      P.etat.date = jour de la dernière réponse à « Comment tu te sens ? »
+     P.profil.jours = 'exemple' tant que le joueur n'a pas mis ses vrais jours d'entraînement
      P.bienvenue = true quand le message d'accueil de Fred a été vu
    ===================================================================== */
 window.PL_VOLETS=window.PL_VOLETS||[];
@@ -64,7 +65,7 @@ async function garderPage(P,k,x,montrer){if(!privOk())return false;copiePage(P,k
 const direPage=(ok,t)=>toast(ok?t:"Pas encore enregistré. Laisse l'application ouverte.");
 const fermePage=()=>typeof PRIVE!=='undefined'&&PRIVE.ko?`<h2>Ton carnet ne s'ouvre pas.</h2><p>Vérifie ta connexion.</p>${bt('cnlire','Réessayer','w','rotate')}`:'<h2>Ton carnet s\'ouvre…</h2>';
 // Dernier jour de match (3 jours au plus) qui n'a pas encore été raconté.
-function matchARaconter(P){for(let i=1;i<4;i++){const d=addD(today(),-i),s=(d>=P.week.start?semOf(P):P.profil.sem)[dow(d)];if(s.includes('match'))return P.matchs.some(m=>m.date>=d)||P.week.sansm===d?null:d}return null}
+function matchARaconter(P){if(P.profil.jours==='exemple')return null;for(let i=1;i<4;i++){const d=addD(today(),-i),s=(d>=P.week.start?semOf(P):P.profil.sem)[dow(d)];if(s.includes('match'))return P.matchs.some(m=>m.date>=d)||P.week.sansm===d?null:d}return null}
 function etapes(P,W){const D=W.days.find(d=>d.date===today()),val=P.week.valid&&P.week.valid.sign===W.sign,l=[];if(!D)return{D:null,l,att:0};let att=0;
  D.ses.forEach(s=>s.items.forEach(x=>{const e0=exo(S,x);if(!e0)return;const e=adapte(e0,P);const k=s.key+'|'+x,f=!!(P.week.done||{})[k];if(e.phys&&!val&&!f){att++;return}l.push({s,e,k,f})}));return{D,l,att}}
 function carteDuJour(P,A,W){
@@ -82,7 +83,7 @@ function carteDuJour(P,A,W){
  if(att)return`<p class="cap">À l'entraînement</p><h2>Ton coach te guide.</h2><p>Tes exercices physiques se font avec ton coach.</p>`;
  return`<p class="cap">Repos</p><h2>Rien à faire aujourd'hui.</h2><p>Dors bien, vois tes amis. Ça compte aussi.</p>`}
 function vJour(){const P=P0(),A=analyse(P),W=programme(S,P,A);V.W=W;const f=etapes(P,W).l.filter(x=>x.f);
- return tetiere(`Salut ${esc(P.profil.prenom)}`,maj(fr(today(),{weekday:'long',day:'numeric',month:'long'})))+`<div class="in"><section class="une">${carteDuJour(P,A,W)}</section>${f.length&&!P.etat.douleur?`<section class="bloc"><h2>Déjà fait</h2>${f.map(x=>ligneExo(P,x.s,x.e.id)).join('')}</section>`:''}<section class="bloc"><h2>Ma semaine</h2>${bandeau(P)}</section></div>`}
+ return tetiere(`Salut ${esc(P.profil.prenom)}`,maj(fr(today(),{weekday:'long',day:'numeric',month:'long'})))+`<div class="in"><section class="une">${carteDuJour(P,A,W)}</section>${f.length&&!P.etat.douleur?`<section class="bloc"><h2>Déjà fait</h2>${f.map(x=>ligneExo(P,x.s,x.e.id)).join('')}</section>`:''}<section class="bloc"><h2>Ma semaine</h2>${bandeau(P)}${P.profil.jours==='exemple'?rang('mesjours','','edit','Mettre mes vrais jours','Pour l\'instant, ce sont des jours d\'exemple'):''}</section></div>`}
 
 /* ---------- Ma semaine, en plus léger ---------- */
 function vSemaineSimple(){const P=P0(),A=analyse(P),W=programme(S,P,A);V.W=W;const D=W.days[V.jour]||W.days[0],mi=P.week.ms||{};
@@ -133,6 +134,18 @@ function vPlus(){return tetiere('Plus','')+`<div class="in" style="margin-top:-5
  ${/^https:\/\//.test(e.lien||'')?`<a class="bt n w" style="margin-top:14px" href="${esc(e.lien)}" target="_blank" rel="noopener">${ic('play','s')}Voir la vidéo</a>`:''}${compte(e)?carteTirs(e,P):''}${k?`<div style="margin-top:20px">${bl?`<p class="note">${ic('lock')}<span>Ton coach doit d'abord valider cet exercice.</span></p>`:`<p class="lab">C'était…</p>${seg('V.rt.diff',['facile','juste','difficile'])}<div style="margin-top:14px">${bt('valid',d?'Mettre à jour':"C'est fait",'w','check',`data-k="${esc(k)}"`)}</div>`}</div>`:''}
  <button class="lien" data-a="aide" data-v="${esc(id)}">Je n'ai pas compris, je demande à mon coach</button><details><summary>${ic('bas','s')}En savoir plus</summary><p><b>Objectif.</b> ${A$(e.obj)}</p>${e.err?`<p style="margin-top:8px"><b>À éviter.</b> ${A$(e.err)}</p>`:''}<p style="margin-top:8px"><b>Plus facile.</b> ${A$(e.fac)}</p><p style="margin-top:8px"><b>Plus dur.</b> ${A$(e.dur)}</p></details>`)}}
 
+/* ---------- Création du profil : quatre questions, une par écran. Le reste se complète plus tard dans Mon profil. ---------- */
+const OBJ=['shoot3','dribble','passe','defInd','finContact','confiance'];
+function vNeuf(){const d=V.d,e=V.etape||0,T=4;let h='';
+ if(e===0)h=`<label><h2>Ton prénom ?</h2><input data-b="D.prenom" id="nprenom" maxlength="20" autocomplete="given-name" value="${esc(d.prenom)}"></label><p class="lab" style="margin-top:18px">L'appli t'écrit…</p>${seg('D.accord',[['m','Au masculin'],['f','Au féminin']],{l:"L'appli t'écrit"})}${bt('nsuite','Continuer','w','dr')}`;
+ if(e===1)h=`<h2>Ton âge ?</h2><p>Tes exercices sont adaptés à ton âge.</p>${choix([12,13,14,15,16,17,18].map(a=>['nage',a,a+' ans','',num(d.age)===a])).replace('class="choix"','class="choix" style="grid-template-columns:1fr 1fr"')}`;
+ if(e===2)h=`<h2>Ton poste ?</h2>${choix(POSTES.map(x=>['nposte',x,poste({p:x,accord:d.accord},'p'),'',d.poste1===x&&!!d.vuposte]).concat([['nposte','','Je ne sais pas encore','info']]))}`;
+ if(e===3)h=`<h2>Tu veux progresser en quoi ?</h2>${choix(OBJ.map(k=>['nobj',k,SK[k].n,'']).concat([['nobj','','Je ne sais pas','info']]))}`;
+ return tetiere('Bienvenue !',`Question ${e+1} sur ${T}`)+`<div class="in"><section class="une"><div class="pas4" aria-hidden="true">${[...Array(T)].map((_,i)=>`<i class="${i<=e?'on':''}"></i>`).join('')}</div>${h}${V.err?`<p class="note" role="alert">${ic('alert')}<span>${V.err}</span></p>`:''}${e?`<button class="lien" data-a="nretour">Question précédente</button>`:''}</section></div>`}
+{const o=vEdit;vEdit=function(){return V.neuf?vNeuf():o()}}
+// Les qualités et les axes sont facultatifs : seuls le prénom, l'âge et une semaine non vide sont demandés.
+{const o=verif;verif=function(i){if(i===2){V.err='';return true}return o(i)}}
+
 /* ---------- Écrans ---------- */
 Object.assign(VUES,{jour:vJour,semaine:vSemaineSimple,carnet:vCarnetJ,progres:vProgresJ,detail:()=>vProgres(),coach:vCoachJ,plus:vPlus,match:()=>V.d&&V.form==='match'&&V.neufm&&!V.complet?vMatchCourt():V.d&&V.form==='match'?vSaisie():vCarnetJ()});
 const vueDe=t=>VUES[t]||(volet(t)||{}).vue||vJour;
@@ -142,15 +155,19 @@ let ecoutePrive=false;
 function ouvreCarnet(){if(ecoutePrive||typeof PRIVE==='undefined')return;ecoutePrive=true;PRIVE.apres.push(()=>{const a=document.activeElement;if(V.mode==='joueur'&&(V.tab==='carnet'||V.tab==='match'&&V.em===3)&&!V.sur&&!(a&&(a.id==='cnt'||a.id==='momc')))render()})}
 const suivre=(k,f)=>{const o=ACT[k];ACT[k]=(v,e)=>f(o,v,e)};
 suivre('entrer',(o,v)=>{const P=S.players[v];if(P&&P.bienvenue)fvu.bienvenue=1;o(v);V.tab='jour';V.cn=null;V.msg='';V.ecr='';ouvreCarnet();if(P&&!P.bienvenue){P.bienvenue=true;garder()}render(1)});
-suivre('profok',(o,v,e)=>{const n=V.neuf;o(v,e);if(n&&!V.neuf){V.tab='jour';render(1)}});
+suivre('profok',(o,v,e)=>{const n=V.neuf;if(V.d&&!n&&JSON.stringify(V.d.sem)!==JSON.stringify(P0().profil.sem))delete V.d.jours;else if(V.d&&!n&&V.joursvus)delete V.d.jours;const j=V.joursvus;o(v,e);if((n||j)&&!V.neuf&&!V.edit){V.joursvus=false;V.tab='jour';render(1)}});
 suivre('tab',(o,v,e)=>{V.ecr='';V.err='';V.pages=0;if(v==='carnet')V.cn=null;o(v,e);if(v==='carnet'&&typeof PRIVE!=='undefined')PRIVE.lire();if(v==='coach')marquerLu()});
 suivre('nmatch',(o,v,e)=>{V.em=0;V.dtout=false;V.ma={t:'',p:false};o(v,e);const m=matchARaconter(P0());if(m){V.d.date=m;render(1)}});
 suivre('matchok',async(o,v,e)=>{const P=P0(),d=V.d,a=V.neufm&&V.ma&&V.ma.t.trim();if(d&&!d.adv)d.adv='Match';o(v,e);if(V.d)return;V.tab='carnet';render(1);const ok=a?await garderPage(P,'m-'+d.id,{t:a,d:d.date},V.ma.p):true;V.ma={t:'',p:false};if(a)render();direPage(ok,"C'est noté dans ton carnet.")});
 suivre('matchsup2',(o,v,e)=>{const P=P0(),k='m-'+V.d.id;o(v,e);if(pagesDe()[k])garderPage(P,k,null);V.tab='carnet';render(1)});
-suivre('annuler',(o,v,e)=>{const m=V.form==='match';o(v,e);if(m){V.tab='carnet';render(1)}});
+suivre('annuler',(o,v,e)=>{const m=V.form==='match';V.joursvus=false;o(v,e);if(m){V.tab='carnet';render(1)}});
 suivre('clore2',(o,v,e)=>{const j=V.tab==='jour';o(v,e);V.jour=dow(today());if(j)render(1)});
 Object.assign(ACT,{
  monage(){fermer();V.tab='profil';ACT.editer()},
+ nsuite(){if(!(V.d.prenom||'').trim()){V.err='Écris ton prénom.';return render()}V.err='';V.etape=1;render(1)},
+ nage(v){V.d.age=+v;V.err='';V.etape=2;render(1)},nposte(v){V.d.poste1=v;V.d.vuposte=true;V.etape=3;render(1)},
+ nobj(v){V.d.axes=v?[v]:[];delete V.d.vuposte;V.d.jours='exemple';ACT.profok()},nretour(){V.err='';V.etape--;render(1)},
+ mesjours(){V.tab='profil';ACT.editer();V.etape=1;V.joursvus=true;render(1)},
  forme(v){const P=P0(),f=()=>{P.etat.date=today();if(v!=='mal')P.etat.fatigue=FORME[v][1];noteJour(P,{f:v})};if(v==='mal'){f();ACT.mal()}else{change(f);render(1)}},
  pasjoue(v){P0().week.sansm=v;garder();render(1)},
  voirjour(v){V.jour=+v;V.tab='semaine';render(1)},
