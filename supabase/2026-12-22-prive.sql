@@ -1,4 +1,4 @@
--- Préparation mentale : ce que le joueur garde pour lui (son mot, sa routine, ses réussites).
+-- Ce que le joueur garde pour lui : préparation mentale et carnet Inner Game.
 -- Seul le joueur peut lire et modifier sa ligne. Les coachs n'y ont pas accès, même en contournant l'application.
 -- Rappel : les personnes qui administrent le projet Supabase peuvent techniquement lire toute la base.
 create table if not exists public.prive (

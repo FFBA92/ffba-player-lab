@@ -12,7 +12,7 @@
      {routine:1}                            le joueur construit sa routine de lancer franc
 
    Qui voit quoi :
-     - mot, routine et réussites : le joueur seul (table « prive », voir supabase/) ;
+     - mot, routine et réussites : le joueur seul (table « prive », voir prive.js) ;
      - les coachs voient seulement le nombre d'exercices faits (P.mental.jours),
        jamais lesquels, car le choix de l'exercice dit déjà comment le joueur se sent.
 
@@ -68,26 +68,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mtre{padding:0;list-style:none}.mtre li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F0E9DA}.mtre span{min-width:0;overflow-wrap:anywhere}
 </style>`);
 
-/* ---------- Données privées du joueur ----------
-   Une ligne par joueur dans la table « prive ». Les règles de la base refusent la lecture aux coachs.
-   PRIV reste null tant que la lecture n'a pas réussi : on n'écrit jamais par-dessus des données non lues. */
-let PRIV=null,PRIVID=null,PRIVERR=false;
-const privNet=d=>{d=objet(d)?d:{};return{mot:String(d.mot||''),routine:Array.isArray(d.routine)?d.routine:[],reussites:Array.isArray(d.reussites)?d.reussites:[]}};
-async function privLire(){if(!SB||!MOI||MOI.role!=='joueur')return;const id=MOI.id;
- const{data,error}=await SB.from('prive').select('data').eq('id',id).maybeSingle();
- if(!MOI||MOI.id!==id)return;
- PRIVERR=!!error;if(error)console.error(error);else{PRIV=privNet(data&&data.data);PRIVID=id}
- if(V.tab==='inner'&&V.mode==='joueur'&&!V.sur&&!V.d&&!V.igo)render()}
-// On relit juste avant d'écrire, pour ne pas effacer ce qui a été gardé depuis un autre appareil.
-async function privGarder(fn){
- if(!SB){PRIV=PRIV||privNet();fn(PRIV);return true}
- if(!MOI||MOI.role!=='joueur')return false;const id=MOI.id;
- const{data,error}=await SB.from('prive').select('data').eq('id',id).maybeSingle();
- let d=null,e=error;if(!e){d=privNet(data&&data.data);fn(d);({error:e}=await SB.from('prive').upsert({id,data:d}))}
- if(e){console.error(e);return false}
- if(MOI&&MOI.id===id){PRIV=d;PRIVID=id;PRIVERR=false}return true}
-const priv=()=>SB&&(!MOI||PRIVID!==MOI.id)?privNet():PRIV||privNet();
-{const o=quitter;quitter=function(){PRIV=null;PRIVID=null;PRIVERR=false;V.mt=null;o()}}
+const priv=()=>PRIVE.pret()?PRIVE.d:PRIVE.neuf();
+{const o=quitter;quitter=function(){V.mt=null;o()}}
 
 /* ---------- L'écran ---------- */
 const mental7=P=>{const j=(P.mental||{}).jours||{};let n=0;for(let i=0;i<7;i++)n+=j[addD(today(),-i)]||0;return n};
@@ -96,14 +78,13 @@ const btAide=()=>`<button class="mtaide" data-a="mtaide">${ic('users')}<span sty
 function blocMental(P){const c=conseil(P),d=priv();
  return`<section class="bloc"><h2>Comment tu te sens ?</h2><p>Choisis. Ça prend une à deux minutes.</p><div class="fams" style="margin-top:12px">${MENT.map(x=>`<button class="fam ${x===c?'on':''}" data-a="mt" data-v="${x.id}">${ic(x.ic)}<b>${x.n}</b><small>${x.b}</small>${x===c?'<span class="tag d">Conseillé pour toi</span>':''}</button>`).join('')}</div></section>
  <section class="bloc">${btAide()}</section>
- ${PRIVERR?`<section class="bloc"><p class="note">${ic('alert')}<span>Tes réussites ne s'affichent pas pour l'instant. Réessaie plus tard.</span></p></section>`:d.mot||d.routine.length||d.reussites.length?`<section class="bloc"><h2>Rien qu'à moi</h2><div class="carte">${d.mot?`<p class="cap">Mon mot</p><p class="gros">${esc(d.mot)}</p>`:''}${d.routine.length?`<p class="cap" style="margin-top:14px">Ma routine de lancer franc</p><ol class="et">${d.routine.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${d.reussites.length?`<p class="cap" style="margin-top:14px">Mes réussites</p><ul class="mtre">${d.reussites.slice(-5).reverse().map(x=>`<li><span>${esc(x.t)}</span><button class="lien" data-a="mtsup" data-v="${esc(x.k)}" aria-label="Effacer cette réussite">Effacer</button></li>`).join('')}</ul>`:''}</div></section>`:''}
+ ${PRIVE.ko&&!PRIVE.pret()?`<section class="bloc"><p class="note">${ic('alert')}<span>Tes réussites ne s'affichent pas pour l'instant. Réessaie plus tard.</span></p></section>`:d.mot||d.routine.length||d.reussites.length?`<section class="bloc"><h2>Rien qu'à moi</h2><div class="carte">${d.mot?`<p class="cap">Mon mot</p><p class="gros">${esc(d.mot)}</p>`:''}${d.routine.length?`<p class="cap" style="margin-top:14px">Ma routine de lancer franc</p><ol class="et">${d.routine.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${d.reussites.length?`<p class="cap" style="margin-top:14px">Mes réussites</p><ul class="mtre">${d.reussites.slice(-5).reverse().map(x=>`<li><span>${esc(x.t)}</span><button class="lien" data-a="mtsup" data-v="${esc(x.k)}" aria-label="Effacer cette réussite">Effacer</button></li>`).join('')}</ul>`:''}</div></section>`:''}
  <section class="bloc"><p class="note">${ic('lock')}<span>Ton mot, ta routine et tes réussites : tes coachs ne les voient pas. Ils voient seulement combien d'exercices tu as faits.</span></p></section>`}
 {const o=vInner;vInner=function(){const P=P0();
  if(!P.profil.ig)return hero('Dans ma tête','Le mental, ça se travaille aussi.','',IMG.hall)+`<div class="in">${blocMental(P)}<p class="mu pt" style="margin:18px 0">L'Académie propose aussi à certains joueurs un parcours de huit semaines, Inner Game. Parles-en à ton coach si ça t'intéresse.</p></div>`;
  // Parcours ouvert : les exercices guidés remplacent la liste « Mes outils », le reste du carnet ne change pas.
  const h=o(),a=h.indexOf('<section class="bloc"><h2>Mes outils</h2>'),b=a<0?-1:h.indexOf('</section>',a)+10;
  return a<0?h+`<div class="in">${blocMental(P)}</div>`:h.slice(0,a)+blocMental(P)+h.slice(b)}}
-{const o=ACT.tab;ACT.tab=(v,e)=>{o(v,e);if(v==='inner')privLire()}}
 {const o=cIg;cIg=function(P,Q){const n=mental7(P);return`<section class="bloc carte"><h2>Préparation mentale</h2><p>${n?`${n} exercice${n>1?'s':''} fait${n>1?'s':''} ces sept derniers jours.`:'Aucun exercice ces sept derniers jours.'}</p><p class="mu pt" style="margin-top:6px">Le joueur garde pour lui ce qu'il choisit et ce qu'il écrit.</p></section>`+o(P,Q)}}
 
 /* ---------- L'exercice, un écran à la fois ---------- */
@@ -131,10 +112,10 @@ ACT.mtok=async()=>{const M=V.mt,s=mtX().e[M.i];let fn=null;
  if(s&&s.mot){const m=M.mien.trim()||M.mot;if(!m)return toast('Choisis un mot.');fn=d=>{d.mot=m}}
  else if(s&&s.reussite){const t=M.txt.trim();if(!t)return toast('Écris une phrase, ou passe.');const k=Date.now().toString(36);fn=d=>{d.reussites=d.reussites.concat([{k,date:today(),t}]).slice(-100)}}
  else if(s&&s.routine){if(!M.r.length)return toast('Touche au moins un geste.');const r=M.r.slice();fn=d=>{d.routine=r}}
- if(fn){occupe(true);const ok=await privGarder(fn).catch(()=>false);occupe(false);if(V.mt!==M||V.sur!==fMent)return;if(!ok)toast("Ce n'est pas enregistré. Tu peux quand même continuer.")}
+ if(fn){occupe(true);const ok=(PRIVE.pret()||await PRIVE.lire())&&await PRIVE.changer(fn);occupe(false);if(V.mt!==M||V.sur!==fMent)return;if(!ok)toast("Pas encore enregistré. Tu peux quand même continuer.")}
  mtAvance()};
 ACT.mtfin=()=>{const P=P0();P.mental=P.mental||{};const j=P.mental.jours=P.mental.jours||{};j[today()]=(j[today()]||0)+1;garder();fermer();toast("C'est fait.");render()};
-ACT.mtsup=async v=>{const ok=await privGarder(d=>{d.reussites=d.reussites.filter(x=>x.k!==v)}).catch(()=>false);if(!ok)toast("Ce n'est pas effacé. Réessaie.");render()};
+ACT.mtsup=async v=>{const ok=await PRIVE.changer(d=>{d.reussites=d.reussites.filter(x=>x.k!==v)});if(!ok)toast("Ce n'est pas effacé. Réessaie.");render()};
 // Six respirations de dix secondes : quatre pour inspirer, six pour expirer.
 ACT.mtsouf=(v,e)=>{const b=$('#mtc'),t=$('#mts');if(!b||mtT)return;const lent=matchMedia('(prefers-reduced-motion:reduce)').matches;let s=0;e.style.visibility='hidden';
  const f=()=>{if(!b.isConnected)return mtStop();if(s>=60)return mtAvance();const p=s%10;
@@ -148,3 +129,6 @@ const fAideM=()=>feuille('Tu n\'es pas seul'+(P0().profil.accord==='f'?'e':''),`
  <h3 style="margin-top:20px">Tu préfères appeler ?</h3><p class="mu">C'est gratuit et confidentiel.</p>${AIDES.map(a=>`<a class="mttel" href="tel:${a[0]}"><b>${a[1]}</b><br>${a[2]}<br><span class="mu pt">${a[3]}</span></a>`).join('')}
  <p class="mu pt" style="margin-top:14px">L'application ne prévient personne quand tu ouvres cette page.</p>`);
 ACT.mtaide=()=>{ffin();ouvrir(fAideM)};
+// Place dans l'onglet « Plus » de l'espace joueur simplifié (joueur.js). Cet écran contient aussi Inner Game.
+window.PL_VOLETS=window.PL_VOLETS||[];
+PL_VOLETS.push({id:'mental',nom:'Ma tête',phrase:'Confiance, calme, concentration',icone:'heart',place:'plus',vue:()=>vInner()});

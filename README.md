@@ -4,8 +4,9 @@
 - `exercices.js` : la bibliothèque étendue (129 exercices en plus des 62 de `index.html`), facile à modifier ligne par ligne.
 - `config.js` : adresse et clé publique du projet Supabase, à remplir.
 - `supabase/schema.sql` : la base de données et ses règles de sécurité, à coller une fois dans Supabase.
+- `prive.js` : ce que le joueur garde pour lui (carnet Inner Game, préparation mentale). Rien de privé ne doit aller dans la fiche `joueurs`, que les coachs reçoivent.
 - `mental.js` : la préparation mentale (exercices courts, page d'aide). Ce que le joueur y écrit va dans la table `prive`.
-- `supabase/2026-12-22-prive.sql` : crée la table `prive`, à lancer avant de mettre `mental.js` en ligne.
+- `supabase/2026-12-22-prive.sql` : crée la table `prive`, à lancer avant de mettre `prive.js` en ligne.
 - `vendor/supabase.js` : bibliothèque Supabase (version 2.119.2), servie avec le site.
 - `img/` : les photos.
 
