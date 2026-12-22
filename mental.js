@@ -1,0 +1,134 @@
+/* =====================================================================
+   FFBA PLAYER LAB · PRÉPARATION MENTALE
+   Des exercices de une à deux minutes, une seule consigne par écran.
+   Pour modifier une consigne : change son texte dans MENT ci-dessous.
+
+   Étapes possibles :
+     {t:'consigne', s:'précision courte'}   un écran simple
+     {souffle:1}                            une minute de respiration guidée
+     {mot:1}                                le joueur choisit son mot
+     {reussite:1}                           le joueur garde une réussite (facultatif)
+     {phrase:1}                             une phrase dure devient une consigne
+     {routine:1}                            le joueur construit sa routine de lancer franc
+
+   Qui voit quoi :
+     - mot, routine et réussites : le joueur seul (table « prive », voir prive.js) ;
+     - les coachs voient seulement le nombre d'exercices faits (P.mental.jours),
+       jamais lesquels, car le choix de l'exercice dit déjà comment le joueur se sent.
+
+   Ce volet n'est pas un soin. Le bouton « Ça ne va pas ? » reste affiché partout.
+   Numéros vérifiés sur sante.fr et sante.gouv.fr le 22 décembre 2026.
+   ===================================================================== */
+const MENT=[
+{id:'doute',ic:'flame',n:'Je doute',b:'Retrouver confiance',m:1,sk:['confiance','leadership','autonomie'],e:[
+ {t:'Pense à une action que tu as réussie.',s:"Même petite. Même à l'entraînement."},
+ {t:'Ferme les yeux et revois-la.',s:'Le bruit, le parquet, le ballon. Rouvre les yeux quand tu as fini.'},
+ {reussite:1}],fin:'Relis tes réussites avant ton prochain match.'},
+{id:'trac',ic:'heart',n:"J'ai le trac",b:'Me calmer',m:2,sk:[],e:[
+ {t:'Pose tes deux pieds au sol.',s:"Le trac est normal : ton corps se prépare à jouer."},
+ {souffle:1},
+ {t:'Dis-toi : « Je suis prêt{e}. »',s:'Une fois, dans ta tête.'}],fin:'Tu peux le refaire sur le banc ou dans le vestiaire.'},
+{id:'rate',ic:'rotate',n:"J'ai raté",b:'Passer à la suite',m:1,sk:['frustration','correction'],e:[
+ {t:'Souffle longuement par la bouche.',s:'Relâche les épaules.'},
+ {mot:1},
+ {t:'Fais une action simple.',s:'En match : reviens défendre et annonce ton joueur.'}],fin:"Souffle, mot, action. Essaie-le à ton prochain entraînement."},
+{id:'tete',ic:'eye',n:'Je pense à autre chose',b:'Me concentrer',m:1,sk:['concentration','ecoute','intensite','regularite'],e:[
+ {t:'Regarde un seul point pendant dix secondes.',s:'Le cercle, ou un objet devant toi.'},
+ {t:'Écoute un seul bruit.',s:'Le ballon, les baskets, une voix.'},
+ {t:'Choisis une seule chose à faire maintenant.',s:'Exemple : « Je défends bas. »'}],fin:'Une seule chose à la fois. Tu y es.'},
+{id:'dur',ic:'ear',n:'Je me parle mal',b:'Changer ma phrase',m:1,sk:['communication'],e:[{phrase:1}],fin:'Garde cette phrase pour ton prochain entraînement.'},
+{id:'match',ic:'trophy',n:'Je joue bientôt',b:'Me préparer dans ma tête',m:2,sk:[],e:[
+ {t:'Assieds-toi et ferme les yeux.',s:'Respire trois fois, puis rouvre-les.'},
+ {t:'Imagine une action que tu réussis.',s:'Comme si tu y étais.'},
+ {t:'Imagine une erreur. Tu souffles et tu continues.',s:'Tu joues déjà la suivante.'},
+ {mot:1}],fin:'Tu as déjà commencé ton match.'},
+{id:'lf',ic:'target',n:'Ma routine de lancer franc',b:'Les mêmes gestes, à chaque fois',m:2,sk:[],e:[{routine:1}],fin:'Fais-la avant chaque lancer, à l\'entraînement comme en match.'}
+];
+const MOTS=['Suivante','Reviens','Défense','Calme'];
+const GESTES=['Pieds sur la ligne','Deux dribbles','Trois dribbles','Je souffle','Je regarde le cercle','Je dis mon mot','Je tire'];
+const PHRASES=[['Je suis mauvais{e}','Je finis mon geste.'],['Je vais rater','Je regarde le cercle.'],["C'est ma faute",'Je défends la prochaine.'],['Les autres sont meilleurs','Je fais mon travail.']];
+const AIDES=[
+['3114','3114','Tu as des idées noires ou tu penses à te faire du mal','Jour et nuit'],
+['119','119','On te fait du mal, ou tu es en danger chez toi ou ailleurs','Jour et nuit'],
+['3018','3018','On te harcèle, en ligne ou en vrai','Tous les jours, de 9 h à 23 h'],
+['0800235236','0 800 235 236','Tu veux parler de ce qui te pèse. Fil Santé Jeunes, 12-25 ans','Tous les jours, de 9 h à 23 h']];
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mt{display:flex;flex-direction:column;min-height:100%;color:#fff}
+.mt .pts{display:flex;gap:6px;flex:1}.mt .pts i{height:6px;border-radius:3px;background:#4a463e;flex:1;max-width:60px}.mt .pts i.on{background:var(--or)}
+.mt .cor{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;width:100%;max-width:560px;margin:0 auto;padding:24px 20px;text-align:center}
+.mt h2{font-size:clamp(28px,8vw,40px);line-height:1.15;color:#fff}.mt .pr{font-size:18px;color:#DAD4C8}
+.mt .bas{position:sticky;bottom:0;background:#0f0f0f;padding:12px 20px calc(20px + env(safe-area-inset-bottom));display:grid;gap:4px;width:100%;max-width:560px;margin:0 auto}
+.mt .bas .bt{width:100%;justify-content:center;min-height:56px;font-size:18px}.mt .bas .lien{color:#DAD4C8;justify-self:center}
+.mt .chx{display:grid;gap:10px}.mt .chx button{min-height:54px;border:1.5px solid #5b564b;border-radius:12px;padding:12px 16px;font-size:18px;font-weight:600;color:#fff;text-align:center}
+.mt .chx button.on{background:var(--or);border-color:var(--or);color:var(--noir)}.mt .chx.g2{grid-template-columns:1fr 1fr}
+.mt input,.mt textarea{color:var(--noir);font-size:18px}
+.mtaide{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:1.5px solid var(--orf);border-radius:var(--r);padding:14px 16px;font-weight:600;min-height:56px}
+.mttel{display:block;background:#fff;border:1px solid var(--li);border-radius:var(--r);padding:14px 16px;margin-top:10px;color:inherit;text-decoration:none}.mttel b{font:800 24px var(--t)}
+.mtre{padding:0;list-style:none}.mtre li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F0E9DA}.mtre span{min-width:0;overflow-wrap:anywhere}
+</style>`);
+
+const priv=()=>PRIVE.pret()?PRIVE.d:PRIVE.neuf();
+{const o=quitter;quitter=function(){V.mt=null;o()}}
+
+/* ---------- L'écran ---------- */
+const mental7=P=>{const j=(P.mental||{}).jours||{};let n=0;for(let i=0;i<7;i++)n+=j[addD(today(),-i)]||0;return n};
+const conseil=P=>{const k=analyse(P).mental;return MENT.find(x=>x.sk.includes(k))||MENT[0]};
+const btAide=()=>`<button class="mtaide" data-a="mtaide">${ic('users')}<span style="flex:1">Ça ne va pas ? Trouve de l'aide</span>${ic('dr')}</button>`;
+function blocMental(P){const c=conseil(P),d=priv();
+ return`<section class="bloc"><h2>Comment tu te sens ?</h2><p>Choisis. Ça prend une à deux minutes.</p><div class="fams" style="margin-top:12px">${MENT.map(x=>`<button class="fam ${x===c?'on':''}" data-a="mt" data-v="${x.id}">${ic(x.ic)}<b>${x.n}</b><small>${x.b}</small>${x===c?'<span class="tag d">Conseillé pour toi</span>':''}</button>`).join('')}</div></section>
+ <section class="bloc">${btAide()}</section>
+ ${PRIVE.ko&&!PRIVE.pret()?`<section class="bloc"><p class="note">${ic('alert')}<span>Tes réussites ne s'affichent pas pour l'instant. Réessaie plus tard.</span></p></section>`:d.mot||d.routine.length||d.reussites.length?`<section class="bloc"><h2>Rien qu'à moi</h2><div class="carte">${d.mot?`<p class="cap">Mon mot</p><p class="gros">${esc(d.mot)}</p>`:''}${d.routine.length?`<p class="cap" style="margin-top:14px">Ma routine de lancer franc</p><ol class="et">${d.routine.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${d.reussites.length?`<p class="cap" style="margin-top:14px">Mes réussites</p><ul class="mtre">${d.reussites.slice(-5).reverse().map(x=>`<li><span>${esc(x.t)}</span><button class="lien" data-a="mtsup" data-v="${esc(x.k)}" aria-label="Effacer cette réussite">Effacer</button></li>`).join('')}</ul>`:''}</div></section>`:''}
+ <section class="bloc"><p class="note">${ic('lock')}<span>Ton mot, ta routine et tes réussites : tes coachs ne les voient pas. Ils voient seulement combien d'exercices tu as faits.</span></p></section>`}
+{const o=vInner;vInner=function(){const P=P0();
+ if(!P.profil.ig)return hero('Dans ma tête','Le mental, ça se travaille aussi.','',IMG.hall)+`<div class="in">${blocMental(P)}<p class="mu pt" style="margin:18px 0">L'Académie propose aussi à certains joueurs un parcours de huit semaines, Inner Game. Parles-en à ton coach si ça t'intéresse.</p></div>`;
+ // Parcours ouvert : les exercices guidés remplacent la liste « Mes outils », le reste du carnet ne change pas.
+ const h=o(),a=h.indexOf('<section class="bloc"><h2>Mes outils</h2>'),b=a<0?-1:h.indexOf('</section>',a)+10;
+ return a<0?h+`<div class="in">${blocMental(P)}</div>`:h.slice(0,a)+blocMental(P)+h.slice(b)}}
+{const o=cIg;cIg=function(P,Q){const n=mental7(P);return`<section class="bloc carte"><h2>Préparation mentale</h2><p>${n?`${n} exercice${n>1?'s':''} fait${n>1?'s':''} ces sept derniers jours.`:'Aucun exercice ces sept derniers jours.'}</p><p class="mu pt" style="margin-top:6px">Le joueur garde pour lui ce qu'il choisit et ce qu'il écrit.</p></section>`+o(P,Q)}}
+
+/* ---------- L'exercice, un écran à la fois ---------- */
+let mtT=null;
+const mtStop=()=>{clearInterval(mtT);mtT=null};
+{const o=fermer;fermer=function(){mtStop();o()}}
+const mtX=()=>MENT.find(x=>x.id===V.mt.id);
+function fMent(){const M=V.mt,x=mtX(),n=x.e.length,s=x.e[M.i],T=(t,p)=>`<h2>${A$(t)}</h2>${p?`<p class="pr">${A$(p)}</p>`:''}`;let c,b=bt('mtok','Suivant','','dr'),l='';
+ if(!s){c=T('Bien joué.',x.fin);b=bt('mtfin','Terminer','','check')}
+ else if(s.souffle){c=T('Respire avec le cercle.','Arrête si tu ne te sens pas bien.')+`<div class="souffle" id="mtc">60</div><p id="mts" class="pr" aria-live="polite">Une minute.</p>`;b=bt('mtsouf','Commencer','','play');l=`<button class="lien" data-a="mtok">Passer</button>`}
+ else if(s.mot){c=T('Choisis ton mot.','Dis-le dans ta tête.')+`<div class="chx g2">${MOTS.map(m=>`<button data-a="mtmot" data-v="${m}" class="${M.mot===m?'on':''}" aria-pressed="${M.mot===m}">${m}</button>`).join('')}</div><label><span class="vh">Ou écris le tien</span><input data-b="V.mt.mien" maxlength="20" value="${esc(M.mien)}" placeholder="Ou écris le tien"></label>`}
+ else if(s.reussite){c=T('Écris-la en une phrase.','Tes coachs ne la verront pas.')+`<label><span class="vh">Ma réussite</span><textarea data-b="V.mt.txt" maxlength="140" placeholder="Ex. Ma passe pour le dernier panier">${esc(M.txt)}</textarea></label>`;b=bt('mtok','Garder','','check');l=`<button class="lien" data-a="mtsans">Je préfère ne pas écrire</button>`}
+ else if(s.phrase){const p=PHRASES[M.ph];c=p?T('Dis plutôt :')+`<p class="gros" style="font-size:34px;color:var(--or)">« ${A$(p[1])} »</p><p class="pr">Répète-la trois fois dans ta tête.</p>`:T('Quelle phrase tu te dis ?')+`<div class="chx">${PHRASES.map((q,i)=>`<button data-a="mtph" data-v="${i}">« ${A$(q[0])} »</button>`).join('')}</div>`;if(!p)b=''}
+ else if(s.routine){c=T('Touche tes gestes, dans l\'ordre.','Trois ou quatre suffisent.')+`<div class="chx">${GESTES.map(g=>{const k=M.r.indexOf(g);return`<button data-a="mtg" data-v="${esc(g)}" class="${k>=0?'on':''}" aria-pressed="${k>=0}">${k>=0?k+1+'. ':''}${g}</button>`}).join('')}</div>`;b=bt('mtok','Garder ma routine','','check')}
+ else c=T(s.t,s.s);
+ return`<div class="plein k" role="dialog" aria-modal="true" aria-label="${esc(x.n)}"><div class="mt"><div class="barh"><div class="pts" role="img" aria-label="Étape ${Math.min(M.i+1,n)} sur ${n}">${x.e.map((_,i)=>`<i class="${i<=M.i?'on':''}"></i>`).join('')}</div><button class="x" data-a="fermer" aria-label="Fermer">${ic('x')}</button></div><div class="cor">${c}</div><div class="bas">${b}${l}</div></div></div>`}
+const mtAff=()=>{ouvrir(fMent);const n=sur.querySelector('.plein');if(n)n.scrollTop=0};
+const mtAvance=()=>{mtStop();V.mt.i++;mtAff()};
+ACT.mt=v=>{ffin();const d=priv();V.mt={id:v,i:0,mot:MOTS.includes(d.mot)?d.mot:'',mien:MOTS.includes(d.mot)?'':d.mot,txt:'',ph:null,r:d.routine.filter(g=>GESTES.includes(g))};mtAff()};
+ACT.mtmot=v=>{V.mt.mot=v;V.mt.mien='';ouvrir(fMent)};
+ACT.mtph=v=>{V.mt.ph=+v;mtAff()};
+ACT.mtg=v=>{const r=V.mt.r,i=r.indexOf(v);if(i>=0)r.splice(i,1);else if(r.length<5)r.push(v);else toast('Cinq gestes au plus.');ouvrir(fMent)};
+ACT.mtsans=()=>mtAvance();
+ACT.mtok=async()=>{const M=V.mt,s=mtX().e[M.i];let fn=null;
+ if(s&&s.mot){const m=M.mien.trim()||M.mot;if(!m)return toast('Choisis un mot.');fn=d=>{d.mot=m}}
+ else if(s&&s.reussite){const t=M.txt.trim();if(!t)return toast('Écris une phrase, ou passe.');const k=Date.now().toString(36);fn=d=>{d.reussites=d.reussites.concat([{k,date:today(),t}]).slice(-100)}}
+ else if(s&&s.routine){if(!M.r.length)return toast('Touche au moins un geste.');const r=M.r.slice();fn=d=>{d.routine=r}}
+ if(fn){occupe(true);const ok=(PRIVE.pret()||await PRIVE.lire())&&await PRIVE.changer(fn);occupe(false);if(V.mt!==M||V.sur!==fMent)return;if(!ok)toast("Pas encore enregistré. Tu peux quand même continuer.")}
+ mtAvance()};
+ACT.mtfin=()=>{const P=P0();P.mental=P.mental||{};const j=P.mental.jours=P.mental.jours||{};j[today()]=(j[today()]||0)+1;garder();fermer();toast("C'est fait.");render()};
+ACT.mtsup=async v=>{const ok=await PRIVE.changer(d=>{d.reussites=d.reussites.filter(x=>x.k!==v)});if(!ok)toast("Ce n'est pas effacé. Réessaie.");render()};
+// Six respirations de dix secondes : quatre pour inspirer, six pour expirer.
+ACT.mtsouf=(v,e)=>{const b=$('#mtc'),t=$('#mts');if(!b||mtT)return;const lent=matchMedia('(prefers-reduced-motion:reduce)').matches;let s=0;e.style.visibility='hidden';
+ const f=()=>{if(!b.isConnected)return mtStop();if(s>=60)return mtAvance();const p=s%10;
+  if(p===0){if(!lent){b.style.transition='transform 4s ease-in-out';b.style.transform='scale(1)'}t.textContent='Inspire par le nez…'}
+  if(p===4){if(!lent){b.style.transition='transform 6s ease-in-out';b.style.transform='scale(.6)'}t.textContent='Expire par la bouche…'}
+  b.textContent=60-s;s++};f();mtT=setInterval(f,1000)};
+
+/* ---------- Trouver de l'aide ---------- */
+const fAideM=()=>feuille('Tu n\'es pas seul'+(P0().profil.accord==='f'?'e':''),`<p style="font-size:18px"><b>Parle à un adulte en qui tu as confiance.</b></p><p>Un parent, un coach, un prof, l'infirmière du collège ou du lycée.</p>
+ <a class="mttel" href="tel:112" style="border:2px solid var(--noir)"><b>112</b><br>Danger tout de suite</a>
+ <h3 style="margin-top:20px">Tu préfères appeler ?</h3><p class="mu">C'est gratuit et confidentiel.</p>${AIDES.map(a=>`<a class="mttel" href="tel:${a[0]}"><b>${a[1]}</b><br>${a[2]}<br><span class="mu pt">${a[3]}</span></a>`).join('')}
+ <p class="mu pt" style="margin-top:14px">L'application ne prévient personne quand tu ouvres cette page.</p>`);
+ACT.mtaide=()=>{ffin();ouvrir(fAideM)};
+// Place dans l'onglet « Plus » de l'espace joueur simplifié (joueur.js). Cet écran contient aussi Inner Game.
+window.PL_VOLETS=window.PL_VOLETS||[];
+PL_VOLETS.push({id:'mental',nom:'Ma tête',phrase:'Confiance, calme, concentration',icone:'heart',place:'plus',vue:()=>vInner()});

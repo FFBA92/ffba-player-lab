@@ -495,7 +495,8 @@ function pick(S,P,k,env,used,o){
 }
 function charge(P){const s=semOf(P),n=s.flat().filter(e=>['acad','club','indiv','match'].includes(e)).length,j=(P.profil.age||15)<=R.CHARGE.jeune;const f=j?R.CHARGE.fortejeune:R.CHARGE.forte;return{n,niv:n>=f?2:n>=R.CHARGE.normal?1:0,txt:['légère','équilibrée','forte'][n>=f?2:n>=R.CHARGE.normal?1:0]}}
 function programme(S,P,A){
- A=A||analyse(P);const sem=semOf(P),ch=charge(P),used=new Set(),days=[];let nA=0,nC=0,nP=0,nI=0;
+ // Côté coach, si le joueur garde ses ressentis pour lui, on suit les priorités calculées sur son appareil.
+ A=A||(V.mode==='coach'&&P.guide?Object.assign(analyse(P),P.guide):analyse(P));const sem=semOf(P),ch=charge(P),used=new Set(),days=[];let nA=0,nC=0,nP=0,nI=0;
  const totA=sem.flat().filter(e=>e==='acad').length,hasI=sem.flat().includes('indiv');
  const veille=i=>i<6&&sem[i+1].includes('match'),apres=i=>i>0&&sem[i-1].includes('match');
  const stop=A.stop,ord=['acad','indiv','club','perso','match','recup'];
@@ -557,7 +558,7 @@ const M=(j,n,o)=>Object.assign({id:'m'+n+j,date:lastDay(j,n),adv:'Adversaire '+'
 const L=(n,ex,diff,com)=>({date:addD(today(),-n),ex,diff,com:com||''});
 const H=(...a)=>a.map((x,i)=>({start:addD(monday(today()),-7*(a.length-i)),p:x[0],f:x[1],m:x[2]}));
 const SEM=(...a)=>a.map(x=>x?x.split(' '):[]);
-function vide(id){return{id,profil:{prenom:'',accord:'m',age:null,categorie:'',club:'',niveau:'Région',poste1:'Arrière',poste2:'',main:'Droite',anciennete:null,tempsJeu:null,coachIndiv:false,sem:SEM('perso','acad','club','perso','acad','match','recup'),qualites:[],axes:[],prio:'',joueur:'',change:'',ig:false},matchs:[],regards:{joueur:{},acad:{},club:{}},obs:[],etat:{fatigue:null,douleur:false},week:{start:monday(today()),done:{},edits:{},ms:{}},log:[],hist:[],badges:{},radar:{date0:today(),auto0:[],auto1:[],coach0:[],coach1:[]},partage:{ressenti:true,diff:true,moments:false,ambition:true,regard:true},ig:{days:{},quests:[]},notes:''}}
+function vide(id){return{id,profil:{prenom:'',accord:'m',age:null,categorie:'',club:'',niveau:'Région',poste1:'Arrière',poste2:'',main:'Droite',anciennete:null,tempsJeu:null,coachIndiv:false,sem:SEM('perso','acad','club','perso','acad','match','recup'),qualites:[],axes:[],prio:'',joueur:'',change:'',ig:false},matchs:[],regards:{joueur:{},acad:{},club:{}},obs:[],etat:{fatigue:null,douleur:false},week:{start:monday(today()),done:{},edits:{},ms:{}},log:[],hist:[],badges:{},radar:{date0:today(),auto0:[],auto1:[],coach0:[],coach1:[]},partage:{ressenti:true,diff:true,moments:false,ambition:true,regard:true},ig:{part:{}},notes:''}}
 function demo(){
  const lu=vide('lucas'),ine=vide('ines'),ad=vide('adam'),T=monday(today());
  Object.assign(lu.profil,{prenom:'Lucas',age:15,categorie:'U17',club:'Club fictif A',niveau:'Région',poste1:'Arrière',poste2:'Meneur ou meneuse',anciennete:6,tempsJeu:24,coachIndiv:true,sem:SEM('perso','acad','club','indiv','acad','match','recup'),qualites:['rythme','passe','ecoute'],axes:['dribble','shoot3','confiance'],prio:'dribble',joueur:"Un arrière qui reste calme quand on le presse.",change:"Que je prenne mes tirs sans hésiter.",ig:true});
@@ -606,7 +607,7 @@ const COURT='<svg class="court" viewBox="0 0 200 200" fill="none" stroke="curren
 
 let S,V={mode:'accueil',tab:'semaine',jour:dow(today()),met:'pts',src:'auto',tout:false,complet:false,f:{q:'',t:'',k:'',n:'',s:'',moi:false,fa:'',ss:'',l:''},fc:{q:'',fa:'',ss:'',l:'',t:'',k:'',n:'',s:''}},PERSIST=true;
 const CLE='ffba-player-lab-v1';
-function garder(){if(window.PLsync)PLsync()}
+function garder(){if(window.PLvu)PLvu();if(window.PLsync)PLsync()}
 S={v:1,cur:null,custom:[],players:{},fred:demo().fred};
 const P0=()=>S.players[V.mode==='coach'?V.pid:S.cur];
 const A$=t=>acc(esc(t),P0());
@@ -618,12 +619,12 @@ const $=q=>document.querySelector(q);
 const app=document.getElementById('app'),sur=document.getElementById('sur');
 let tt;function toast(t){const o=$('.toast');if(o)o.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(()=>d.remove(),3200)}
 // chemin « P.profil.age », « D.r2 », « V.f.q », « S.fred.txt »
-const root=r=>({P:P0(),D:V.d,V,S}[r]);
+const root=r=>r==='I'?IG():({P:P0(),D:V.d,V,S}[r]);
 function lire(p){const a=p.split('.');let o=root(a[0]);for(const k of a.slice(1)){if(o===null||o===undefined)return;o=o[k]}return o}
 function poser(p,v){const a=p.split('.');let o=root(a[0]);for(const k of a.slice(1,-1)){if(!o[k])o[k]={};o=o[k]}o[a[a.length-1]]=v}
 
 /* Toute modification passe ici : on compare la lecture avant et après, et on dit au joueur ce qui a changé. */
-function change(fn){const P=P0();if(!P)return fn();const a=analyse(P),w=programme(S,P,a);fn();const b=analyse(P),x=programme(S,P,b),c=[];
+function change(fn){const P=P0();if(!P)return fn();if(V.mode==='coach'&&P.guide){fn();garder();return[]}const a=analyse(P),w=programme(S,P,a);fn();const b=analyse(P),x=programme(S,P,b),c=[];
  if(a.ax1!==b.ax1)c.push(`Axe prioritaire : ${SK[a.ax1].n} devient ${SK[b.ax1].n}.`);
  if(a.ax2!==b.ax2)c.push(`Axe secondaire : ${SK[a.ax2].n} devient ${SK[b.ax2].n}.`);
  if(a.mental!==b.mental)c.push(`Défi mental : ${SK[a.mental].n} devient ${SK[b.mental].n}.`);
@@ -771,21 +772,21 @@ const feuille=(t,h)=>`<div class="voile" data-a="fond"><div class="feu" role="di
 
 /* --- Inner Game (repris du carnet validé) --- */
 const igS=P=>{if(!P.ig.debut)return 1;return Math.max(1,Math.min(9,Math.floor((dt(today())-dt(P.ig.debut))/6048e5)+1))};
-const ig14=P=>{const c={seul:0,aide:0,pas:0};for(let i=13;i>=0;i--){const e=P.ig.days[addD(today(),-i)];if(e&&c[e.t]!==undefined)c[e.t]++}return c};
+const ig14=()=>{const c={seul:0,aide:0,pas:0};for(let i=13;i>=0;i--){const e=IG().days[addD(today(),-i)];if(e&&c[e.t]!==undefined)c[e.t]++}return c};
 function vInner(){const P=P0(),g=P.ig,A=analyse(P);
- const outils=`<section class="bloc"><h2>Mes outils</h2><p>Choisis-en un et répète-le à chaque séance.</p>${IGTOOLS.filter(o=>P.profil.ig||['reset','resp','rout','vois'].includes(o[0])).map(o=>`<div class="carte"><h3>${o[1]}</h3><p class="mu">${o[2]}</p><details data-d="${o[0]}" ${V.ot===o[0]?'open':''}><summary>${ic('bas','s')}Ouvrir</summary>${o[3].length>1?`<ol class="et">${o[3].map(x=>`<li>${x}</li>`).join('')}</ol>`:`<p>${o[3][0]}</p>`}${o[0]==='resp'?`<div class="souffle" id="souffle">60</div><p id="souftxt" style="text-align:center;font-weight:600" aria-live="polite">Prêt ? Une minute suffit.</p><div style="text-align:center;margin-top:12px">${bt('souffler','Commencer','n','play')}</div>`:''}${o[4]&&P.profil.ig&&V.igo?chp('P.ig.'+o[4],o[5],{long:o[4]!=='motcle',max:300}):o[4]&&P.profil.ig?`<p class="note">${ic('lock')}<span>Ouvre ton carnet avec ton code pour écrire ici.</span></p>`:''}</details></div>`).join('')}</section>`;
+ const outils=`<section class="bloc"><h2>Mes outils</h2><p>Choisis-en un et répète-le à chaque séance.</p>${IGTOOLS.filter(o=>P.profil.ig||['reset','resp','rout','vois'].includes(o[0])).map(o=>`<div class="carte"><h3>${o[1]}</h3><p class="mu">${o[2]}</p><details data-d="${o[0]}" ${V.ot===o[0]?'open':''}><summary>${ic('bas','s')}Ouvrir</summary>${o[3].length>1?`<ol class="et">${o[3].map(x=>`<li>${x}</li>`).join('')}</ol>`:`<p>${o[3][0]}</p>`}${o[0]==='resp'?`<div class="souffle" id="souffle">60</div><p id="souftxt" style="text-align:center;font-weight:600" aria-live="polite">Prêt ? Une minute suffit.</p><div style="text-align:center;margin-top:12px">${bt('souffler','Commencer','n','play')}</div>`:''}${o[4]&&P.profil.ig&&V.igo?chp('I.'+o[4],o[5],{long:o[4]!=='motcle',max:300}):o[4]&&P.profil.ig?`<p class="note">${ic('lock')}<span>Ouvre ton carnet avec ton code pour écrire ici.</span></p>`:''}</details></div>`).join('')}</section>`;
  if(!P.profil.ig)return hero('Inner Game','Grandir à travers le basket.','',IMG.hall)+`<div class="in"><div class="bloc carte"><div class="li">${ic('lock')}<h2>Ton carnet n'est pas ouvert</h2></div><p style="margin-top:10px">L'Académie propose ce parcours de huit semaines à certains joueurs, avec leur accord et celui de leur famille. Il est gratuit et volontaire. ${acc('Si tu es curieux{se}',P)} d'en savoir plus, parles-en à ton coach.</p><p class="mu" style="margin-top:8px">Dans ce prototype, le coach peut l'ouvrir depuis l'espace coach.</p></div><section class="bloc"><h2>Ton défi mental de la semaine</h2><div class="carte noir"><p class="gros">${SK[A.mental].n}</p><p>${A$(SK[A.mental].a)}</p></div></section>${outils}</div>`;
  const w=igS(P),i=Math.min(w,8)-1,W=IGW[i],r=w<=1?1:w<=4?4:8,c=ig14(P);
- const prot=V.igo?vCarnet(P):`<div class="carte noir"><div class="li">${ic('lock')}<h3>Mes réponses personnelles</h3></div><p class="mu" style="margin-top:8px">${g.pin?'Entre ton code pour les ouvrir.':"Choisis un code à quatre chiffres. Personne d'autre ne le verra, tes coachs non plus."}</p><label class="ch"><span>${g.pin?'Mon code':'Mon nouveau code'}</span><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="color:#1A1A1A;max-width:170px;letter-spacing:.4em"></label>${V.err?`<p role="alert" style="margin-top:8px;color:var(--or)">${V.err}</p>`:''}<div class="li wrap" style="margin-top:14px">${bt('pin',g.pin?'Ouvrir':'Créer mon code','','key')}${g.pin?`<button class="lien" data-a="pinraz">J'ai oublié mon code</button>`:''}</div></div>`;
+ const prot=!PRIVE.pret()?`<div class="carte"><p>${PRIVE.ko?"Ton carnet ne s'ouvre pas pour l'instant. Réessaie plus tard.":'Ton carnet arrive…'}</p></div>`:V.igo?vCarnet(P):`<div class="carte noir"><div class="li">${ic('lock')}<h3>Mes réponses personnelles</h3></div><p class="mu" style="margin-top:8px">${IG().pin?'Entre ton code pour les ouvrir.':"Choisis un code à quatre chiffres. Personne d'autre ne le verra, tes coachs non plus."}</p><label class="ch"><span>${IG().pin?'Mon code':'Mon nouveau code'}</span><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="color:#1A1A1A;max-width:170px;letter-spacing:.4em"></label>${V.err?`<p role="alert" style="margin-top:8px;color:var(--or)">${V.err}</p>`:''}<div class="li wrap" style="margin-top:14px">${bt('pin',IG().pin?'Ouvrir':'Créer mon code','','key')}${IG().pin?`<button class="lien" data-a="pinraz">J'ai oublié mon code</button>`:''}</div></div>`;
  return hero('Inner Game',"Entre deux rendez-vous, ton repère reste avec toi.",`<div style="max-width:420px;margin-top:14px"><div style="display:flex;gap:5px">${IGW.map((x,n)=>`<i style="flex:1;height:8px;border-radius:4px;background:${n<Math.min(w,8)?'#C1A35F':'#4a463e'}"></i>`).join('')}</div><p style="margin-top:8px">${w>8?'Parcours terminé. Un mois plus tard, garde ton repère.':`Semaine ${w} sur 8. Rendez-vous en semaines 1, 4 et 8.`}</p></div>`,IMG.hall)+`<div class="in"><section class="bloc"><h2>${A$(W[0])}</h2><div class="cols d"><div class="carte"><p class="cap">À l'entraînement</p><p>${A$(W[1])}</p></div><div class="carte"><p class="cap">En match</p><p>${A$(W[2])}</p></div><div class="carte"><p class="cap">Mon défi du quotidien</p><p>${A$(W[3])}</p></div><div class="carte"><p class="cap">Je prépare le rendez-vous de la semaine ${r}</p><p><b>${RDV[r].t}</b></p><ul style="padding-left:20px;margin-top:6px">${RDV[r].q.map(x=>`<li>${A$(x)}</li>`).join('')}</ul></div></div></section>
  <section class="bloc"><h2>Mon carnet</h2>${prot}</section>${outils}
  <section class="bloc"><h2>Ce que mon coach voit</h2><div class="carte"><p class="mu">Tu coches ce que tu partages. Le reste n'apparaît jamais dans l'espace coach.</p>${[['repere','Mon repère'],['jours','Mes 14 derniers jours, en nombre'],['quest','Mon dernier questionnaire']].map(x=>`<label class="ck"><input type="checkbox" data-b="P.ig.part.${x[0]}" ${(g.part||{})[x[0]]?'checked':''} ${V.igo?'':'disabled'}><span>${x[1]}</span></label>`).join('')}${V.igo?'':'<p class="note">'+ic('lock')+'<span>Ouvre ton carnet avec ton code pour changer ces choix.</span></p>'}<p class="pt mu" style="margin-top:8px">Si quelque chose te pèse vraiment, parles-en à ton référent ou à un adulte de confiance. Si tu es en danger, un adulte devra agir pour te protéger, même si c'était dans une confidence.</p></div></section></div>`}
-function vCarnet(P){const g=P.ig,c=ig14(P),td=g.days[today()]||{},q=g.quests,f=q[0],l=q[q.length-1];
- return`<div class="cols d"><div class="carte noir"><p class="cap">Mon repère</p>${chp('P.ig.repere','Ma carte de match, avec mes mots',{long:1,max:300,ph:"Ex. Quand le coach me reprend devant les autres, j'écoute jusqu'au bout."}).replace('<textarea','<textarea style="color:#1A1A1A"')}</div>
+function vCarnet(P){const g=IG(),c=ig14(P),td=g.days[today()]||{},q=g.quests,f=q[0],l=q[q.length-1];
+ return`<div class="cols d"><div class="carte noir"><p class="cap">Mon repère</p>${chp('I.repere','Ma carte de match, avec mes mots',{long:1,max:300,ph:"Ex. Quand le coach me reprend devant les autres, j'écoute jusqu'au bout."}).replace('<textarea','<textarea style="color:#1A1A1A"')}</div>
  <div class="carte"><h3>Aujourd'hui, j'ai tenu mon repère…</h3><div class="chips" style="margin-top:12px">${[['seul',acc('Seul{e}',P)],['aide','Avec aide'],['pas','Pas encore'],['na',"Pas eu l'occasion"]].map(x=>`<button class="chip ${td.t===x[0]?'on':''}" data-a="igj" data-v="${x[0]}" aria-pressed="${td.t===x[0]}">${x[1]}</button>`).join('')}</div>${chp('V.ign',"Ce qui m'a aidé, ou bloqué",{long:1,max:300})}${bt('ignote','Garder ma note','l p','check')}</div></div>
  <div class="carte" style="margin-top:12px"><h3>Mes 14 derniers jours</h3><div style="display:flex;gap:5px;align-items:flex-end;height:76px;margin-top:12px" role="img" aria-label="${c.seul} fois seul, ${c.aide} avec aide, ${c.pas} pas encore">${[...Array(14)].map((_,i)=>{const e=g.days[addD(today(),i-13)],t=e&&e.t;return`<i style="flex:1;border-radius:4px 4px 0 0;height:${{seul:100,aide:66,pas:33}[t]||6}%;background:${{seul:'#1A1A1A',aide:'#C1A35F',pas:'#CFC5B0'}[t]||'#EAE2D2'}"></i>`}).join('')}</div><p style="margin-top:10px">${c.seul} fois ${acc('seul{e}',P)}, ${c.aide} avec aide, ${c.pas} pas encore.</p></div>
  <div class="carte" style="margin-top:12px"><h3>Comment je réagis</h3><p class="mu">Pense à tes deux dernières semaines. Tu peux passer une question.</p>${IGQ.map((x,i)=>`<div style="padding:12px 0;border-bottom:1px solid #F0E9DA"><p class="cap">${x[0]}</p><p>${A$(x[1])}</p><div class="chips" style="margin-top:8px">${FREQ.map((n,j)=>`<button class="chip ${(V.qa||[])[i]===j?'on':''}" style="padding:8px 11px" data-a="igq" data-i="${i}" data-v="${j}" aria-pressed="${(V.qa||[])[i]===j}">${n}</button>`).join('')}</div></div>`).join('')}<div style="margin-top:14px">${bt('igqok','Enregistrer mes réponses','','check')}</div>${q.length>1?`<p style="margin-top:14px"><b>Depuis le premier, le ${fr(f.date)}</b></p>${IGQ.map((x,i)=>`<p>${x[0]} : ${FREQ[f.r[i]]||'passé'} → ${FREQ[l.r[i]]||'passé'}</p>`).join('')}`:q.length?`<p class="mu" style="margin-top:12px">Premier questionnaire rempli le ${fr(f.date)}. Refais-le en semaine 8 pour comparer.</p>`:''}</div>
- <div class="carte" style="margin-top:12px"><h3>Rien que pour moi</h3>${chp('P.ig.prive','Mes notes privées',{long:1,max:2000,aide:"(jamais partagées, jamais dans un bilan)"})}<button class="lien" data-a="igfer">Refermer mon carnet</button></div>`}
+ <div class="carte" style="margin-top:12px"><h3>Rien que pour moi</h3>${chp('I.prive','Mes notes privées',{long:1,max:2000,aide:"(jamais partagées, jamais dans un bilan)"})}<button class="lien" data-a="igfer">Refermer mon carnet</button></div>`}
 
 /* --- Ma progression --- */
 const MET={pts:['Points',m=>num(m.pts),''],tir:['Tirs réussis',m=>{const a=num(m.a2)!==null&&num(m.a3)!==null?m.a2+m.a3:0;return a&&num(m.r2)!==null&&num(m.r3)!==null?100*(m.r2+m.r3)/a:null},' %'],bp:['Ballons perdus',m=>num(m.bp),''],conf:['Confiance',m=>num((m.ress||{}).confiance),' sur 5'],int:['Intensité',m=>num((m.ress||{}).intensite),' sur 5'],pd:['Passes décisives',m=>num(m.pd),'']};
@@ -801,8 +802,8 @@ function vProgres(){const P=P0(),s=tri(P).reverse().slice(-8),M=MET[V.met],W=pro
  <section class="bloc"><h2>Mes distinctions</h2><div class="carte"><p class="mu">Elles récompensent ce que tu fais, pas ton niveau. Un coach les valide.</p>${BADGES.map(b=>{const x=P.badges[b[0]]||{};return`<button class="badge ${x.st||''}" data-a="badge" data-v="${b[0]}"><span class="rd">${ic(b[3])}</span><span class="g" style="flex:1"><b>${b[1]}</b><br><span class="mu">${b[2]}</span></span><span class="tag ${x.st==='ok'?'d':''}">${x.st==='ok'?'Obtenue':x.st==='demande'?'En attente':'À décrocher'}</span></button>`}).join('')}</div></section></div>`}
 
 /* ---------- ESPACE COACH ----------
-   Le coach ne voit que ce que le joueur partage. Les réponses Inner Game non partagées n'arrivent jamais ici. */
-const vis=P=>{const Q=JSON.parse(JSON.stringify(P)),p=P.partage;Q.matchs.forEach(m=>{if(!p.ressenti)m.ress={};if(!p.diff){m.diff=[];m.libre='';m.rep={}}if(!p.moments)m.mom={}});if(!p.regard){Q.regards.joueur={};Q.radar.auto0=[];Q.radar.auto1=[]}if(!p.ambition){Q.profil.joueur='';Q.profil.change=''}const g=P.ig.part||{};Q.ig={debut:P.ig.debut,vu:{repere:g.repere?P.ig.repere:null,jours:g.jours?ig14(P):null,quest:g.quest&&P.ig.quests.length?P.ig.quests[P.ig.quests.length-1]:null}};return Q};
+   Le coach ne reçoit que ce que le joueur partage : le reste est retiré de la fiche avant l'envoi (fichePublique, prive.js). Les réponses Inner Game sont dans la table « prive » (prive.js) : seule la copie des éléments cochés arrive ici. */
+const vis=P=>{const Q=JSON.parse(JSON.stringify(P)),p=P.partage;Q.matchs.forEach(m=>{if(!p.ressenti)m.ress={};if(!p.diff){m.diff=[];m.libre='';m.rep={}}if(!p.moments)m.mom={}});if(!p.regard){Q.regards.joueur={};Q.radar.auto0=[];Q.radar.auto1=[]}if(!p.ambition){Q.profil.joueur='';Q.profil.change=''}const g=P.ig.part||{},u=P.ig.vu||{};Q.ig={debut:P.ig.debut,vu:{repere:g.repere?u.repere||'':null,jours:g.jours&&u.jours||null,quest:g.quest&&u.quest||null}};return Q};
 const ROLES=[['Alexandre','Head coach'],['William','Coach'],['Responsable','Direction autorisée'],['Coach de club','Accès limité, sur autorisation']];
 const club=()=>V.role==='Coach de club';
 function vStaff(){
@@ -923,10 +924,10 @@ const ACT={
  badge(v){const b=BADGES.find(x=>x[0]===v),x=P0().badges[v]||{};V.bg={k:v,txt:x.txt||''};ouvrir(()=>feuille(b[1],`<p>${b[2]}</p>${x.st==='ok'?`<p class="note">${ic('check')}<span>${esc(x.txt)}</span></p><p style="margin-top:10px">Distinction obtenue${x.date?' le '+fr(x.date):''}.</p>`:chp('V.bg.txt',"Raconte une action précise qui le montre",{long:1,max:300,ph:"Ce que tu as fait, quand, et ce qui a changé"})+`<div style="margin-top:14px">${bt('badgedem',x.st==='demande'?'Mettre à jour ma demande':'Demander à mon coach','','check')}</div>`}`))},
  badgedem(){if(V.bg.txt.trim().length<10)return toast('Raconte ton action en une phrase.');P0().badges[V.bg.k]={st:'demande',txt:V.bg.txt.trim()};garder();fermer();toast('Demande envoyée dans l\'espace coach du prototype.');render()},
  badgeok(v){const b=P0().badges[v];b.st='ok';b.date=today();garder();render()},badgeno(v){delete P0().badges[v];garder();render()},
- pin(){const x=$('#pin').value,g=P0().ig;if(!/^\d{4}$/.test(x)){V.err='Le code a quatre chiffres.';return render()}if(!g.pin){g.pin=x;garder()}else if(g.pin!==x){V.err="Ce n'est pas le bon code.";return render()}V.err='';V.igo=true;V.ign=(g.days[today()]||{}).n||'';V.qa=[];render()},
- pinraz(){confirmer('Code oublié',"Pour te protéger, on ne peut pas retrouver ton code. Tu peux repartir d'un carnet vide : tes réponses personnelles seront effacées.",'pinraz2','Vider mon carnet')},pinraz2(){const g=P0().ig;P0().ig={debut:g.debut,days:{},quests:[],part:{}};garder();fermer();V.err='';render()},
- igj(v){const d=P0().ig.days,t=today();d[t]=Object.assign(d[t]||{},{t:v});garder();render()},ignote(){const d=P0().ig.days,t=today();d[t]=Object.assign(d[t]||{},{n:V.ign});garder();toast('Ta note est gardée.')},
- igq(v,e){V.qa=V.qa||[];V.qa[+e.dataset.i]=+v;render()},igqok(){const q=V.qa||[];if(!q.some(x=>x!==undefined))return toast('Réponds à au moins une question.');P0().ig.quests.push({date:today(),r:IGQ.map((x,i)=>q[i]===undefined?null:q[i])});V.qa=[];garder();toast('Réponses enregistrées.');render()},
+ pin(){if(!PRIVE.pret())return render();const x=$('#pin').value,g=IG();if(!/^\d{4}$/.test(x)){V.err='Le code a quatre chiffres.';return render()}if(!g.pin){g.pin=x;PRIVE.envoyer()}else if(g.pin!==x){V.err="Ce n'est pas le bon code.";return render()}V.err='';V.igo=true;V.ign=(g.days[today()]||{}).n||'';V.qa=[];render()},
+ pinraz(){confirmer('Code oublié',"Pour te protéger, on ne peut pas retrouver ton code. Tu peux repartir d'un carnet vide : tes réponses personnelles seront effacées.",'pinraz2','Vider mon carnet')},pinraz2(){P0().ig.part={};PRIVE.changer(d=>{d.ig={days:{},quests:[]}});fermer();V.err='';render()},
+ igj(v){const t=today();PRIVE.changer(p=>{const d=p.ig.days;d[t]=Object.assign(d[t]||{},{t:v})});render()},async ignote(){const t=today(),ok=await PRIVE.changer(p=>{const d=p.ig.days;d[t]=Object.assign(d[t]||{},{n:V.ign})});toast(ok?'Ta note est gardée.':"Pas encore enregistré. Garde l'application ouverte.")},
+ igq(v,e){V.qa=V.qa||[];V.qa[+e.dataset.i]=+v;render()},igqok(){const q=V.qa||[];if(!q.some(x=>x!==undefined))return toast('Réponds à au moins une question.');const rep={date:today(),r:IGQ.map((x,i)=>q[i]===undefined?null:q[i])};PRIVE.changer(d=>{d.ig.quests=d.ig.quests.concat([rep])}).then(ok=>toast(ok?'Réponses enregistrées.':"Pas encore enregistré. Garde l'application ouverte."));V.qa=[];render()},
  igfer(){V.igo=false;render()},
  souffler(){const b=$('#souffle'),t=$('#souftxt');if(!b)return;const lent=matchMedia('(prefers-reduced-motion:reduce)').matches;if(souf){clearInterval(souf);souf=null;b.style.transform='scale(.6)';b.textContent='60';t.textContent='Pause. Reprends quand tu veux.';return}let s=0;const f=()=>{if(!b.isConnected){clearInterval(souf);souf=null;return}if(s>=60){clearInterval(souf);souf=null;b.style.transform='scale(.6)';t.textContent="Terminé. Dis ton mot, et c'est reparti.";return}const p=s%10;if(p===0){if(!lent){b.style.transition='transform 4s ease-in-out';b.style.transform='scale(1)'}t.textContent='Inspire…'}if(p===4){if(!lent){b.style.transition='transform 6s ease-in-out';b.style.transform='scale(.6)'}t.textContent='Expire lentement…'}b.textContent=60-s;s++};f();souf=setInterval(f,1000)},
  igact(){const P=P0();P.profil.ig=!P.profil.ig;if(P.profil.ig&&!P.ig.debut)P.ig.debut=today();P.ig.part=P.ig.part||{};garder();render()},
@@ -956,8 +957,8 @@ function verif(i){const d=V.d;V.err='';if(i===0){if(!(d.prenom||'').trim())V.err
 /* ---------- ÉCOUTE ---------- */
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-a]');if(!e||e.disabled)return;const a=e.dataset.a;if(a==='fond'){if(ev.target===e)ACT.fermer();return}if(a==='miss'){P0().week.ms=P0().week.ms||{};P0().week.ms[e.dataset.v]=e.checked;garder();return}if(ACT[a])ACT[a](e.dataset.v,e)});
 const valeur=e=>e.type==='checkbox'?e.checked:e.dataset.t==='num'?(e.value.trim()===''?null:(x=>isNaN(x)?null:Math.max(0,Math.min(+(e.dataset.max||e.max||999),Math.round(x))))(Number(e.value.replace(',','.')))):e.value;
-document.addEventListener('input',ev=>{const e=ev.target,b=e.dataset&&e.dataset.b;if(!b||e.type==='checkbox'||e.tagName==='SELECT')return;if(e.dataset.r)return;poser(b,valeur(e));if(e.dataset.live){const p=e.selectionStart;if(sur.contains(e))ouvrir(V.sur);else render();const n=document.getElementById(e.id);n.focus({preventScroll:true});n.setSelectionRange(p,p)}else if(/^[PS]\./.test(b))garder()});
-document.addEventListener('change',ev=>{const e=ev.target,b=e.dataset&&e.dataset.b;if(!b)return;const v=valeur(e);if(/^P\.(regards)/.test(b))change(()=>poser(b,v));else poser(b,v);if(/^[PS]\./.test(b))garder();if(e.dataset.r||e.type==='date')setTimeout(()=>redes(),0)});
+document.addEventListener('input',ev=>{const e=ev.target,b=e.dataset&&e.dataset.b;if(!b||e.type==='checkbox'||e.tagName==='SELECT')return;if(e.dataset.r)return;poser(b,valeur(e));if(e.dataset.live){const p=e.selectionStart;if(sur.contains(e))ouvrir(V.sur);else render();const n=document.getElementById(e.id);n.focus({preventScroll:true});n.setSelectionRange(p,p)}else if(/^[PS]\./.test(b))garder();else if(/^I\./.test(b))PRIVE.plusTard()});
+document.addEventListener('change',ev=>{const e=ev.target,b=e.dataset&&e.dataset.b;if(!b)return;const v=valeur(e);if(/^P\.(regards)/.test(b))change(()=>poser(b,v));else poser(b,v);if(/^[PS]\./.test(b))garder();else if(/^I\./.test(b))PRIVE.plusTard();if(e.dataset.r||e.type==='date')setTimeout(()=>redes(),0)});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&V.sur)ACT.fermer();if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('g[data-a]')){ev.preventDefault();ACT.pt(ev.target.dataset.v)}if(ev.key==='Enter'&&ev.target.id==='pin')ACT.pin()});
 document.addEventListener('toggle',ev=>{if(ev.target.dataset&&ev.target.dataset.d){if(ev.target.open)V.ot=ev.target.dataset.d;else if(V.ot===ev.target.dataset.d)V.ot=null}},true);
 
@@ -1015,7 +1016,9 @@ const quand=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('fr-
 const ECR=Object.fromEntries(NAV.map(n=>[n[0],n[2]]));
 const partageDe=()=>({custom:S.custom||[],fred:S.fred,fredm:S.fredm||{}});
 function poserPartage(r){const d=(r&&r.data)||{};if(Array.isArray(d.custom))S.custom=d.custom;if(objet(d.fred))S.fred=d.fred;if(objet(d.fredm))S.fredm=d.fredm;BASEP=JSON.stringify(partageDe())}
-function poserJoueur(r){S.players[r.id]=norme(r.id,r.data);BASE[r.id]={s:JSON.stringify(S.players[r.id]),v:r.version}}
+// La fiche reçue, complétée par ce que le joueur ne partage pas quand c'est lui qui la lit (prive.js).
+const recu=(id,p)=>{const n=norme(id,p);return MOI&&MOI.role==='joueur'?fichePleine(n,PRIVE.pret()?PRIVE.d.fiche:null):n};
+function poserJoueur(r){S.players[r.id]=recu(r.id,r.data);BASE[r.id]={s:JSON.stringify(S.players[r.id]),v:r.version}}
 function occupe(b){document.querySelectorAll('#app button, #sur button').forEach(x=>x.disabled=b)}
 
 /* ---------- Enregistrement ---------- */
@@ -1028,24 +1031,27 @@ async function synchro(){if(!SB||!MOI)return;if(enCours){encore=true;return}enCo
  enCours=false;
  if(!ok&&Date.now()-alerteVue>30000){alerteVue=Date.now();toast("Connexion perdue : tes changements partiront dès qu'elle revient.")}
  if(encore){encore=false;synchro()}else if(!ok){clearTimeout(tSync);tSync=setTimeout(synchro,5000)}}
-async function ecrire(id,s){let loc=JSON.parse(s),b=BASE[id];
+async function ecrire(id,s){let loc=JSON.parse(s),b=BASE[id];const moi=MOI.role==='joueur';
+ // D'abord mettre à l'abri ce qui n'est pas partagé, ensuite seulement l'enlever de la fiche.
+ if(moi&&!await PRIVE.envoyer())throw new Error('Données privées non enregistrées');
+ const envoi=()=>moi?fichePublique(loc):loc;
  for(let k=0;k<4;k++){
-  if(!b){const{data,error}=await SB.from('joueurs').insert({id,data:loc}).select('version').single();
+  if(!b){const{data,error}=await SB.from('joueurs').insert({id,data:envoi()}).select('version').single();
    if(!error){BASE[id]={s:JSON.stringify(loc),v:data.version};reporte(id,s,loc);return}
    if(error.code!=='23505')throw error}
-  else{const{data,error}=await SB.from('joueurs').update({data:loc}).eq('id',id).eq('version',b.v).select('version');
+  else{const{data,error}=await SB.from('joueurs').update({data:envoi()}).eq('id',id).eq('version',b.v).select('version');
    if(error)throw error;
    if(data&&data.length){BASE[id]={s:JSON.stringify(loc),v:data[0].version};reporte(id,s,loc);return}}
   // Quelqu'un a enregistré entre-temps : on relit et on fusionne.
   const{data:r,error:e2}=await SB.from('joueurs').select('data,version').eq('id',id).single();if(e2)throw e2;
-  const rem=norme(id,r.data);if(b)loc=fusion(JSON.parse(b.s),loc,rem);b={s:JSON.stringify(rem),v:r.version}}
+  const rem=recu(id,r.data);if(b)loc=fusion(JSON.parse(b.s),loc,rem);b={s:JSON.stringify(rem),v:r.version}}
  throw new Error('Conflit d\'enregistrement')}
 function reporte(id,s,loc){const cur=S.players[id];if(!cur)return;const c=JSON.stringify(cur),l=JSON.stringify(loc);if(c===l||l===s)return;S.players[id]=c===s?loc:fusion(JSON.parse(s),cur,loc);if(!V.d)render()}
 // Une modification arrive d'un autre appareil (le coach, ou le joueur sur son téléphone).
-function distant(r){const b=BASE[r.id];if(b&&b.v>=r.version)return;const rem=norme(r.id,r.data),cur=S.players[r.id];
+function distant(r){const b=BASE[r.id];if(b&&b.v>=r.version)return;const rem=recu(r.id,r.data),cur=S.players[r.id];
  if(MOI.role!=='coach'&&r.id!==MOI.id)return;
  S.players[r.id]=!cur||!b||JSON.stringify(cur)===b.s?rem:fusion(JSON.parse(b.s),cur,rem);
- BASE[r.id]={s:JSON.stringify(rem),v:r.version};if(!V.d)render()}
+ BASE[r.id]={s:JSON.stringify(rem),v:r.version};if(MOI.role==='joueur')PRIVE.lire();if(!V.d)render()}
 
 /* ---------- Connexion ---------- */
 vAccueil=function(){const L=V.lg,a=V.auth;let h='';
@@ -1090,6 +1096,7 @@ async function demarrer(u,force){if(MOI&&MOI.id===u.id&&!force)return;V.auth='ch
   if(error)throw error;
   if(!pr){await SB.auth.signOut();V.err2="Ce compte n'est relié à aucun accès de l'Académie.";V.auth='login';return render(1)}
   MOI=pr;
+  if(pr.role==='joueur'&&!await PRIVE.lire())throw new Error('Données privées illisibles');
   const[ps,pa,js]=await Promise.all([SB.from('profils').select('id,prenom,role,fonction'),SB.from('partage').select('data').eq('id',1).maybeSingle(),pr.role==='coach'?SB.from('joueurs').select('id,data,version'):SB.from('joueurs').select('id,data,version').eq('id',u.id)]);
   NOMS={};(ps.data||[]).forEach(p=>NOMS[p.id]=p);poserPartage(pa.data);
   S.players={};BASE={};(js.data||[]).forEach(poserJoueur);
@@ -1165,6 +1172,11 @@ ACT.copiercode=async v=>{const i=INV.find(x=>x.code===v);if(!i)return;const t=`B
 ACT.supcode=v=>confirmer('Supprimer ce code ?',"Il ne pourra plus servir à créer un accès.",'supcode2','Supprimer',v);
 ACT.supcode2=async v=>{fermer();const{error}=await SB.from('invitations').delete().eq('code',v).is('utilise_par',null).is('utilise_le',null);if(error)return toast("Le code n'a pas été supprimé.");INV=INV.filter(x=>x.code!==v);render()};
 
+</script>
+<!-- Chargés avant le démarrage : une session déjà ouverte en a besoin tout de suite -->
+<script src="prive.js"></script>
+<script src="mental.js"></script>
+<script>
 /* ---------- Démarrage ---------- */
 if(window.supabase&&CFG.url&&CFG.cle&&!/COLLE/.test(CFG.url+CFG.cle)){
  SB=window.supabase.createClient(CFG.url,CFG.cle);
