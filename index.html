@@ -335,7 +335,8 @@ const ZON={cercle:'Près du cercle',mi:'Mi-distance',trois:'Trois points',lf:'La
 const compte=e=>famDe(e)==='tir'&&e.suivi!==0;
 // Version 12-13 ans : dosages réduits et exercices réservés, écrits dans exercices.js (PL_JEUNES)
 const JEUNES=window.PL_JEUNES||{};
-const jeune=P=>{const a=num(P&&P.profil.age);return a!==null?a<14:!!P&&P.profil.categorie==='U13'};
+// Âge inconnu : on reste prudent et on affiche la version des plus jeunes, sauf si la catégorie prouve 14 ans ou plus.
+const jeune=P=>{if(!P)return false;const a=num(P.profil.age);return a!==null?a<14:!['U17','U18','U20'].includes(P.profil.categorie)};
 const des14=e=>(JEUNES[e.id]||{}).des14;
 const adapte=(e,P)=>{const j=JEUNES[e.id];return!j||!jeune(P)||j.des14?e:Object.assign({},e,e.phys?{dur:"Le même exercice, avec un geste encore plus propre."}:{},j)};
 const zone=e=>e.z||({mid:'mi',lf:'lf'}[e.sk[0]]||'trois');
