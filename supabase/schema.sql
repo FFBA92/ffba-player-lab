@@ -76,7 +76,7 @@ create or replace function public.verifier_code(c text, mail text) returns boole
 language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from public.invitations
-    where code = upper(trim(c)) and utilise_par is null
+    where code = upper(trim(c)) and utilise_par is null and utilise_le is null
       and (email is null or lower(email) = lower(trim(mail)))
   )
 $$;
@@ -89,7 +89,7 @@ declare
   inv public.invitations;
   c text := upper(trim(coalesce(new.raw_user_meta_data->>'code', '')));
 begin
-  select * into inv from public.invitations where code = c and utilise_par is null for update;
+  select * into inv from public.invitations where code = c and utilise_par is null and utilise_le is null for update;
   if not found then
     raise exception 'Code d''invitation invalide ou déjà utilisé';
   end if;
@@ -123,10 +123,10 @@ drop policy if exists inv_lire on public.invitations;
 create policy inv_lire on public.invitations for select to authenticated using (public.est_coach());
 drop policy if exists inv_creer on public.invitations;
 create policy inv_creer on public.invitations for insert to authenticated
-  with check (public.est_coach() and cree_par = auth.uid() and utilise_par is null);
+  with check (public.est_coach() and cree_par = auth.uid() and utilise_par is null and utilise_le is null);
 drop policy if exists inv_suppr on public.invitations;
 create policy inv_suppr on public.invitations for delete to authenticated
-  using (public.est_coach() and utilise_par is null);
+  using (public.est_coach() and utilise_par is null and utilise_le is null);
 
 -- Données joueur : le joueur voit et modifie les siennes ; les coachs voient et complètent celles de tous.
 drop policy if exists j_lire on public.joueurs;
