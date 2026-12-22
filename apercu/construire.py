@@ -18,5 +18,5 @@ rempl('</style>\n</head>', '''#demo{display:flex;flex-wrap:wrap;gap:8px;align-it
 </style>\n</head>''')
 (sortie / 'index.html').write_text(h)
 for f in ('film.js', 'demo.js'): shutil.copy(ici / f, sortie / f)
-for f in ('video.js', 'video-atelier.js', 'exercices.js'): shutil.copy(appli / f, sortie / f)
+for f in ('video.js', 'video-atelier.js', 'exercices.js', 'calendriers.js'): shutil.copy(appli / f, sortie / f)
 shutil.copytree(appli / 'img', sortie / 'img', dirs_exist_ok=True)
