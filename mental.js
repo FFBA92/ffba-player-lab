@@ -82,7 +82,7 @@ function blocMental(P){const c=conseil(P),d=priv();
  ${PRIVE.ko&&!PRIVE.pret()?`<section class="bloc"><p class="note">${ic('alert')}<span>Tes réussites ne s'affichent pas pour l'instant. Réessaie plus tard.</span></p></section>`:d.mot||d.reussites.length?`<section class="bloc"><h2>Rien qu'à moi</h2><div class="carte">${d.mot?`<p class="cap">Mon mot</p><p class="gros">${esc(d.mot)}</p>`:''}${d.reussites.length?`<p class="cap" style="margin-top:14px">Mes réussites</p><ul class="mtre">${d.reussites.slice(-5).reverse().map(x=>`<li><span>${esc(x.t)}</span><button class="lien" data-a="mtsup" data-v="${esc(x.k)}" aria-label="Effacer cette réussite">Effacer</button></li>`).join('')}</ul>`:''}</div></section>`:''}
  <section class="bloc"><p class="note">${ic('lock')}<span>Ton mot et tes réussites : tes coachs ne les voient pas. Ils voient seulement combien d'exercices tu as faits.</span></p></section>`}
 {const o=vInner;vInner=function(){const P=P0();
- if(!P.profil.ig)return hero('Dans ma tête','Le mental, ça se travaille aussi.','',IMG.hall)+`<div class="in">${blocMental(P)}<p class="mu pt" style="margin:18px 0">L'Académie propose aussi à certains joueurs un parcours de huit semaines, Inner Game. Parles-en à ton coach si ça t'intéresse.</p></div>`;
+ if(!P.profil.ig)return hero('Mindset','Le mental, ça se travaille aussi.','',IMG.hall)+`<div class="in">${blocMental(P)}<p class="mu pt" style="margin:18px 0">L'Académie propose aussi à certains joueurs un parcours de huit semaines, Inner Game. Parles-en à ton coach si ça t'intéresse.</p></div>`;
  // Parcours ouvert : les exercices guidés remplacent la liste « Mes outils », le reste du carnet ne change pas.
  const h=o(),a=h.indexOf('<section class="bloc"><h2>Mes outils</h2>'),b=a<0?-1:h.indexOf('</section>',a)+10;
  return a<0?h+`<div class="in">${blocMental(P)}</div>`:h.slice(0,a)+blocMental(P)+h.slice(b)}}
@@ -141,4 +141,4 @@ const fAideM=()=>feuille('Tu n\'es pas seul'+(P0().profil.accord==='f'?'e':''),`
 ACT.mtaide=()=>{ffin();ouvrir(fAideM)};
 // Place dans l'onglet « Plus » de l'espace joueur simplifié (joueur.js). Cet écran contient aussi Inner Game.
 window.PL_VOLETS=window.PL_VOLETS||[];
-PL_VOLETS.push({id:'mental',nom:'Ma tête',phrase:'Confiance, calme, concentration',icone:'heart',place:'plus',vue:()=>vInner()});
+PL_VOLETS.push({id:'mental',nom:'Mindset',phrase:'Confiance, calme, concentration',icone:'heart',place:'plus',vue:()=>vInner()});
