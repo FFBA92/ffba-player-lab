@@ -46,6 +46,7 @@ body.j .nav{grid-template-columns:repeat(5,1fr)}body.j .nav button{font-size:12p
 .sens{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:14px}.sens button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:64px;border-radius:10px}.sens button:hover{background:#F6F1E7}.sens .ic{width:30px;height:30px;color:var(--ort)}.sens .vd{width:26px;height:26px;margin:2px;border-radius:50%;border:2px dashed #CFC5B0}
 .rang{display:flex;gap:14px;align-items:center;width:100%;padding:16px;background:#fff;border:1px solid var(--li);border-radius:12px;margin-top:10px;min-height:68px}.rang>.ic:first-child{color:var(--ort)}.rang b{font:700 17px/1.2 var(--t)}.rang .g{flex:1;min-width:0}
 .grand{font:800 60px/1 var(--t);letter-spacing:-.04em}
+@media(max-width:369px){body.j .nav button{font-size:11px}}
 @media(min-width:700px){.jh{padding:34px 24px 96px}.une{max-width:620px}}
 @media(min-width:1000px){body.j .ret{margin-left:0}body.j .nav{grid-template-columns:1fr}body.j .nav button{font-size:16px}.nav .pn{position:static;margin-left:auto}}
 </style>`);
