@@ -112,6 +112,8 @@ function vJour(){const P=P0(),A=analyse(P);
 function vBiblioJ(){const f=V.f,P=P0(),A=analyse(P),all=toutEx(),mx=nivMax(P),l=filtre(all,f).filter(e=>!f.k||e.lv<=mx&&!e.phys&&!(jeune(P)&&des14(e)));
  return tetiere('Bibliothèque','Tu veux travailler quoi ?')+`<div class="in"><section class="une">${recherche('V.f','rech')}</section>${A.stop?`<div class="stop bloc"><div class="li">${ic('alert')}<h3>Pas d'effort pour l'instant</h3></div><p style="margin-top:8px">Tu peux lire les fiches. Parle d'abord à ton coach.</p></div>`:''}
  ${f.k&&SK[f.k]?`<div class="bloc carte li ent"><span><span class="cap">Exercices pour</span><br><b>${SK[f.k].n}</b></span><button class="lien" data-a="bibk" data-v="">Tout voir</button></div>`:`<div class="bloc">${familles('V.f',all)}${rubriques('V.f',all)}</div>`}${actif(f)?listeEx(l,f):''}</div>`}
+// La même bibliothèque dans la fiche du joueur, côté coach.
+function cBiblio(P){const f=V.f,all=toutEx();return`<div class="bloc carte"><h2>Sa bibliothèque</h2><p class="mu" style="margin:6px 0 14px">${esc(P.profil.prenom)} a ces ${all.length} exercices dans son onglet Bibliothèque. Pour lui en conseiller un, écris-lui dans l'onglet Questions.</p>${recherche('V.f','rech')}</div><div class="bloc">${familles('V.f',all)}${rubriques('V.f',all)}</div>${actif(f)?listeEx(filtre(all,f),f):''}`}
 
 /* ---------- Mon carnet ---------- */
 const CONF={4:'Oui',3:'Un peu',2:'Non'};
