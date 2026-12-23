@@ -15,6 +15,7 @@
      {routine:1}                            le joueur construit sa routine de lancer franc (voir LANCER)
 
    Qui voit quoi :
+     - les conseils Inner Game (CONSEILS) : tous les joueurs, et les coachs dans leur onglet Inner Game ;
      - mot, routine et réussites : le joueur seul (table « prive », voir prive.js) ;
      - les coachs voient seulement le nombre d'exercices faits (P.mental.jours),
        jamais lesquels, car le choix de l'exercice dit déjà comment le joueur se sent.
@@ -48,6 +49,18 @@ const MENT=[
 ];
 // La routine de lancer franc se range avec les exercices de tir : elle s'ouvre depuis la fiche « bl2 » (index.html).
 const LANCER={id:'lf',n:'Ma routine de lancer franc',fiche:'bl2',e:[{routine:1}],fin:'Fais-la avant chaque lancer, à l\'entraînement comme en match.'};
+// Inner Game : les conseils que chaque joueur lit librement. [icône, situation, trois phrases au plus]
+const CONSEILS=[
+['cal','Avant le match',['Le trac veut dire que le match compte pour toi.','Choisis une seule chose à bien faire.','Souffle lentement trois fois avant d\'entrer.']],
+['play','Pendant le match',['Joue l\'action en cours, pas la précédente.','Regarde le ballon, ton joueur, le cercle. Pas le score.','Parle à tes partenaires : ça te garde dans le match.']],
+['rotate','Après une erreur',['Souffle.','Dis-toi un mot, par exemple « suivante ».','Reviens défendre tout de suite.']],
+['users','Sur le banc',['Regarde le joueur que tu vas défendre.','Encourage ceux qui jouent.','Prépare ta première action.']],
+['ear','Quand le coach te corrige',['Il parle de ton geste, pas de toi.','Regarde-le et écoute jusqu\'au bout.','Pas compris ? Demande-lui de te montrer.']],
+['flame','Quand tu manques de confiance',['La confiance revient avec les actions simples.','Fais une bonne passe, un bon repli, un bon écran.','Repense à une action que tu as réussie.']],
+['trophy','Après une défaite',['Tu as le droit d\'être déçu{e}.','Trouve une chose que tu as bien faite.','Trouve une chose à travailler. Ensuite, passe à autre chose.']],
+['dumbbell','À l\'entraînement',['Viens avec une seule idée à travailler.','Rater fait partie de l\'apprentissage.','Compte tes efforts, pas seulement tes paniers.']],
+['heart','Garder le plaisir',['Rappelle-toi pourquoi tu aimes jouer.','Ne te compare pas aux autres. Compare-toi à toi, il y a un mois.','Se reposer fait aussi progresser.']]
+];
 const MOTS=['Suivante','Reviens','Défense','Calme'];
 const GESTES=['Pieds sur la ligne','Deux dribbles','Trois dribbles','Je souffle','Je regarde le cercle','Je dis mon mot','Je tire'];
 const PHRASES=[['Je suis mauvais{e}','Je finis mon geste.'],['Je vais rater','Je regarde le cercle.'],["C'est ma faute",'Je défends la prochaine.'],['Les autres sont meilleurs','Je fais mon travail.']];
@@ -74,28 +87,34 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 
 const priv=()=>PRIVE.pret()?PRIVE.d:PRIVE.neuf();
-{const o=quitter;quitter=function(){V.mt=null;o()}}
+{const o=quitter;quitter=function(){V.mt=null;V.mi='';o()}}
 
 /* ---------- L'écran ---------- */
 const mental7=P=>{const j=(P.mental||{}).jours||{};let n=0;for(let i=0;i<7;i++)n+=j[addD(today(),-i)]||0;return n};
 const btAide=()=>`<button class="mtaide" data-a="mtaide">${ic('users')}<span style="flex:1">Ça ne va pas ? Trouve de l'aide</span>${ic('dr')}</button>`;
 // Une rubrique repliée ; elle reste ouverte quand l'écran se redessine (V.ot, index.html).
-const pli=(k,t,h)=>`<details class="carte" data-d="${k}" ${V.ot===k?'open':''} style="margin-top:12px"><summary style="padding:0">${ic('bas','s')}${t}</summary><div style="margin-top:14px">${h}</div></details>`;
+const pli=(k,t,h,i)=>`<details class="carte" data-d="${k}" ${V.ot===k?'open':''} style="margin-top:12px"><summary style="padding:0">${ic(i||'bas',i?'':'s')}<span style="flex:1">${t}</span>${i?ic('bas','s'):''}</summary><div style="margin-top:14px">${h}</div></details>`;
 // Une seule rubrique ouverte à la fois, sinon celle où l'on répond se refermerait au prochain dessin de l'écran.
 document.addEventListener('toggle',ev=>{const n=ev.target;if(n.open&&n.dataset&&n.dataset.d)app.querySelectorAll('details[data-d][open]').forEach(x=>{if(x!==n)x.open=false})},true);
+const lien=(v,i,t,p)=>`<button class="carte li" data-a="mi" data-v="${v}" style="width:100%;margin-top:12px;text-align:left">${ic(i)}<span class="g"><b>${t}</b><br><span class="mu pt">${p}</span></span>${ic('dr')}</button>`;
+const conseils=()=>CONSEILS.map(([i,t,l],n)=>pli('c'+n,t,`<ul style="padding-left:20px;font-size:18px">${l.map(x=>`<li style="margin-bottom:8px">${A$(x)}</li>`).join('')}</ul>`,i)).join('');
 function vMindset(P){const d=priv();
  return hero('Mindset','','',IMG.hall)+`<div class="in"><section class="bloc"><h2>Comment tu te sens ?</h2><div class="fams" style="margin-top:12px">${MENT.map(x=>`<button class="fam" data-a="mt" data-v="${x.id}">${window.vignette?vignette('m_'+x.id):ic(x.ic)}<b>${x.n}</b></button>`).join('')}</div></section>
- <section class="bloc">${btAide()}
- ${P.profil.ig?`<button class="carte li" data-a="miig" style="width:100%;margin-top:12px;text-align:left">${ic('book')}<span class="g"><b>Inner Game</b><br><span class="mu pt">${igS(P)>8?'Parcours terminé':`Semaine ${igS(P)} sur 8`}</span></span>${ic('dr')}</button>`:''}
+ <section class="bloc">${lien('ig','book','Inner Game','Des conseils pour ta tête')}
+ <div style="margin-top:12px">${btAide()}</div>
  ${PRIVE.ko&&!PRIVE.pret()?`<p class="note" style="margin-top:12px">${ic('alert')}<span>Tes réussites ne s'affichent pas pour l'instant. Réessaie plus tard.</span></p>`:d.mot||d.reussites.length?pli('moi',"Rien qu'à moi",`${d.mot?`<p class="cap">Mon mot</p><p class="gros">${esc(d.mot)}</p>`:''}${d.reussites.length?`<p class="cap" style="margin-top:14px">Mes réussites</p><ul class="mtre">${d.reussites.slice(-5).reverse().map(x=>`<li><span>${esc(x.t)}</span><button class="lien" data-a="mtsup" data-v="${esc(x.k)}" aria-label="Effacer cette réussite">Effacer</button></li>`).join('')}</ul>`:''}`):''}
  <p class="note" style="margin-top:12px">${ic('lock')}<span>Tes coachs ne voient ni ce que tu choisis, ni ce que tu écris. Ils voient juste combien d'exercices tu fais.</span></p></section></div>`}
 
-/* ---------- Le parcours Inner Game (repris du carnet validé) ---------- */
+/* ---------- Inner Game : les conseils, ouverts à tous ---------- */
+function vConseils(P){return hero('Inner Game','Des conseils pour ta tête.','',IMG.hall)+`<div class="in"><section class="bloc"><button class="lien" data-a="mi" data-v="">Retour à Mindset</button><h2 style="margin-top:6px">Choisis un moment</h2>${conseils()}</section>
+ <section class="bloc">${btAide()}${P.profil.ig?lien('par','lock','Mon parcours',igS(P)>8?'Parcours terminé':`Semaine ${igS(P)} sur 8`):''}</section></div>`}
+
+/* ---------- Le parcours de huit semaines (repris du carnet validé), ouvert par un coach ---------- */
 // Un défi pour la semaine, une question par jour. Le reste est replié.
 function vParcours(P){const w=igS(P),W=IGW[Math.min(w,8)-1],r=w<=1?1:w<=4?4:8,g=P.ig,part=g.part||{};
  const code=()=>{const a=!!IG().pin;return`<div class="carte noir"><h3>${a?'Entre ton code':'Choisis un code à quatre chiffres'}</h3><p class="mu">Tes coachs ne le voient pas.</p><label class="ch"><span class="vh">${a?'Mon code':'Mon nouveau code'}</span><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="color:#1A1A1A;max-width:170px;letter-spacing:.4em"></label>${V.err?`<p role="alert" style="margin-top:8px;color:var(--or)">${V.err}</p>`:''}<div class="li wrap" style="margin-top:14px">${bt('pin',a?'Ouvrir':'Créer mon code','','key')}${a?`<button class="lien" data-a="pinraz">J'ai oublié mon code</button>`:''}</div></div>`};
  const carnet=!PRIVE.pret()?`<div class="carte"><p>${PRIVE.ko?"Ton carnet ne s'ouvre pas pour l'instant. Réessaie plus tard.":'Ton carnet arrive…'}</p></div>`:V.igo?vCarnet(P):code();
- return hero('Inner Game',w>8?'Parcours terminé. Garde ton repère.':`Semaine ${w} sur 8`,'',IMG.hall)+`<div class="in"><section class="bloc"><button class="lien" data-a="mi0">Retour à Mindset</button>
+ return hero('Mon parcours',w>8?'Parcours terminé. Garde ton repère.':`Semaine ${w} sur 8`,'',IMG.hall)+`<div class="in"><section class="bloc"><button class="lien" data-a="mi" data-v="ig">Retour aux conseils</button>
  <div class="carte"><p class="cap">Cette semaine</p><h2>${A$(W[0])}</h2><p style="font-size:18px;margin-top:8px">${A$(W[1])}</p></div>
  ${pli('plus','Aussi en match et chez moi',`<p class="cap">En match</p><p>${A$(W[2])}</p><p class="cap" style="margin-top:12px">Chez moi, à l'école</p><p>${A$(W[3])}</p>`)}
  ${w>8?'':pli('rdv',`Mon rendez-vous de la semaine ${r}`,`<p><b>${RDV[r].t}</b></p><p class="mu">Pense à :</p><ul style="padding-left:20px;margin-top:6px">${RDV[r].q.map(x=>`<li>${A$(x)}</li>`).join('')}</ul>`)}</section>
@@ -108,11 +127,10 @@ function vCarnet(P){const g=IG(),c=ig14(P),td=g.days[today()]||{},q=g.quests,f=q
  ${pli('jours','Mes 14 derniers jours',`<div style="display:flex;gap:5px;align-items:flex-end;height:76px" role="img" aria-label="${c.seul} fois seul, ${c.aide} avec aide, ${c.pas} pas encore">${[...Array(14)].map((_,i)=>{const e=g.days[addD(today(),i-13)],t=e&&e.t;return`<i style="flex:1;border-radius:4px 4px 0 0;height:${{seul:100,aide:66,pas:33}[t]||6}%;background:${{seul:'#1A1A1A',aide:'#C1A35F',pas:'#CFC5B0'}[t]||'#EAE2D2'}"></i>`}).join('')}</div><p style="margin-top:10px">${c.seul} fois ${acc('seul{e}',P)}, ${c.aide} avec aide, ${c.pas} pas encore.</p>`)}
  ${pli('quest','Comment je réagis',`<p class="mu">Six questions. Tu peux en passer.</p>${IGQ.map((x,i)=>`<div style="padding:12px 0;border-bottom:1px solid #F0E9DA"><p>${A$(x[1])}</p><div class="chips" style="margin-top:8px">${FREQ.map((n,j)=>`<button class="chip ${(V.qa||[])[i]===j?'on':''}" style="padding:8px 11px" data-a="igq" data-i="${i}" data-v="${j}" aria-pressed="${(V.qa||[])[i]===j}">${n}</button>`).join('')}</div></div>`).join('')}<div style="margin-top:14px">${bt('igqok','Enregistrer mes réponses','','check')}</div>${q.length>1?`<p style="margin-top:14px"><b>Depuis le ${fr(f.date)}</b></p>${IGQ.map((x,i)=>`<p>${x[0]} : avant « ${FREQ[f.r[i]]||'passé'} », maintenant « ${FREQ[l.r[i]]||'passé'} »</p>`).join('')}`:q.length?`<p class="mu" style="margin-top:12px">Rempli le ${fr(f.date)}. Refais-le en semaine 8 pour comparer.</p>`:''}`)}
  ${pli('prive','Mes notes privées',chp('I.prive','Rien que pour moi',{long:1,max:2000}))}`}
-function vInner(){const P=P0();return P.profil.ig&&V.mi==='ig'?vParcours(P):vMindset(P)}
-ACT.miig=()=>{V.mi='ig';V.ot=null;V.err='';render(1)};
-ACT.mi0=()=>{V.mi='';V.igo=false;V.ot=null;V.err='';render(1)};
+function vInner(){const P=P0();return V.mi==='par'&&P.profil.ig?vParcours(P):V.mi==='ig'?vConseils(P):vMindset(P)}
+ACT.mi=v=>{V.mi=v||'';V.igo=false;V.ot=null;V.err='';render(1)};
 {const o=ACT.tab;ACT.tab=(v,e)=>{V.mi='';o(v,e)}}
-{const o=cIg;cIg=function(P,Q){const n=mental7(P);return`<section class="bloc carte"><h2>Préparation mentale</h2><p>${n?`${n} exercice${n>1?'s':''} fait${n>1?'s':''} ces sept derniers jours.`:'Aucun exercice ces sept derniers jours.'}</p><p class="mu pt" style="margin-top:6px">Le joueur garde pour lui ce qu'il choisit et ce qu'il écrit.</p></section>`+o(P,Q)}}
+{const o=cIg;cIg=function(P,Q){const n=mental7(P);return`<section class="bloc"><h2>Les conseils que le joueur peut lire</h2><p class="mu">Choisis un moment pour en parler ensemble.</p>${conseils()}</section><section class="bloc carte"><h2>Exercices de préparation mentale</h2><p>${n?`${n} exercice${n>1?'s':''} fait${n>1?'s':''} ces sept derniers jours.`:'Aucun exercice ces sept derniers jours.'}</p><p class="mu pt" style="margin-top:6px">Le joueur garde pour lui ce qu'il choisit et ce qu'il écrit.</p></section>`+o(P,Q)}}
 
 /* ---------- L'exercice, un écran à la fois ---------- */
 let mtT=null;
