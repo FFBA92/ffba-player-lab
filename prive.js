@@ -19,7 +19,7 @@
    ===================================================================== */
 const rempli=x=>Array.isArray(x)?x.length>0:objet(x)?Object.values(x).some(v=>v!==null&&v!==undefined&&v!==''):x!==null&&x!==undefined&&x!=='';
 // Réglage de partage : [champs de chaque match, champs de la fiche]
-const PARTS={ressenti:[['ress'],[]],diff:[['diff','libre','rep'],[]],moments:[['mom'],[]],regard:[[],['regards.joueur','radar.auto0','radar.auto1']],ambition:[[],['profil.joueur','profil.change']]};
+const PARTS={ressenti:[['ress'],[]],diff:[['diff','libre','rep'],[]],moments:[['mom','forts'],[]],regard:[[],['regards.joueur','radar.auto0','radar.auto1']],ambition:[[],['profil.joueur','profil.change']]};
 const rien=x=>Array.isArray(x)?[]:objet(x)?{}:'';
 // Parcourt chaque champ soumis à un réglage : f(objet qui le porte, nom, partagé ?, clé du match ou null, chemin)
 function champs(P,f){Object.entries(PARTS).forEach(([k,[mm,ff]])=>{const oui=!!(P.partage||{})[k];(P.matchs||[]).forEach(m=>mm.forEach(c=>f(m,c,oui,m.id,c)));ff.forEach(ch=>{const[a,c]=ch.split('.');if(objet(P[a]))f(P[a],c,oui,null,ch)})})}
