@@ -5,6 +5,7 @@
 
    Étapes possibles :
      {t:'consigne', s:'précision courte'}   un écran simple
+     g:1 ou g:2 dans une consigne                le dessin à montrer (m_… dans dessins.js)
      {souffle:1}                            une minute de respiration guidée
      {mot:1}                                le joueur choisit son mot
      {reussite:1}                           le joueur garde une réussite (facultatif)
@@ -21,26 +22,26 @@
    ===================================================================== */
 const MENT=[
 {id:'doute',ic:'flame',n:'Je doute',b:'Retrouver confiance',m:1,sk:['confiance','leadership','autonomie'],e:[
- {t:'Pense à une action que tu as réussie.',s:"Même petite. Même à l'entraînement."},
- {t:'Ferme les yeux et revois-la.',s:'Le bruit, le parquet, le ballon. Rouvre les yeux quand tu as fini.'},
+ {g:1,t:'Pense à une action que tu as réussie.',s:"Même petite. Même à l'entraînement."},
+ {g:2,t:'Ferme les yeux et revois-la.',s:'Le bruit, le parquet, le ballon. Rouvre les yeux quand tu as fini.'},
  {reussite:1}],fin:'Relis tes réussites avant ton prochain match.'},
 {id:'trac',ic:'heart',n:"J'ai le trac",b:'Me calmer',m:2,sk:[],e:[
- {t:'Pose tes deux pieds au sol.',s:"Le trac est normal : ton corps se prépare à jouer."},
+ {g:1,t:'Pose tes deux pieds au sol.',s:"Le trac est normal : ton corps se prépare à jouer."},
  {souffle:1},
- {t:'Dis-toi : « Je suis prêt{e}. »',s:'Une fois, dans ta tête.'}],fin:'Tu peux le refaire sur le banc ou dans le vestiaire.'},
+ {g:2,t:'Dis-toi : « Je suis prêt{e}. »',s:'Une fois, dans ta tête.'}],fin:'Tu peux le refaire sur le banc ou dans le vestiaire.'},
 {id:'rate',ic:'rotate',n:"J'ai raté",b:'Passer à la suite',m:1,sk:['frustration','correction'],e:[
- {t:'Souffle longuement par la bouche.',s:'Relâche les épaules.'},
+ {g:1,t:'Souffle longuement par la bouche.',s:'Relâche les épaules.'},
  {mot:1},
- {t:'Fais une action simple.',s:'En match : reviens défendre et annonce ton joueur.'}],fin:"Souffle, mot, action. Essaie-le à ton prochain entraînement."},
+ {g:2,t:'Fais une action simple.',s:'En match : reviens défendre et annonce ton joueur.'}],fin:"Souffle, mot, action. Essaie-le à ton prochain entraînement."},
 {id:'tete',ic:'eye',n:'Je pense à autre chose',b:'Me concentrer',m:1,sk:['concentration','ecoute','intensite','regularite'],e:[
- {t:'Regarde un seul point pendant dix secondes.',s:'Le cercle, ou un objet devant toi.'},
- {t:'Écoute un seul bruit.',s:'Le ballon, les baskets, une voix.'},
- {t:'Choisis une seule chose à faire maintenant.',s:'Exemple : « Je défends bas. »'}],fin:'Une seule chose à la fois. Tu y es.'},
+ {g:1,t:'Regarde un seul point pendant dix secondes.',s:'Le cercle, ou un objet devant toi.'},
+ {g:1,t:'Écoute un seul bruit.',s:'Le ballon, les baskets, une voix.'},
+ {g:2,t:'Choisis une seule chose à faire maintenant.',s:'Exemple : « Je défends bas. »'}],fin:'Une seule chose à la fois. Tu y es.'},
 {id:'dur',ic:'ear',n:'Je me parle mal',b:'Changer ma phrase',m:1,sk:['communication'],e:[{phrase:1}],fin:'Garde cette phrase pour ton prochain entraînement.'},
 {id:'match',ic:'trophy',n:'Je joue bientôt',b:'Me préparer dans ma tête',m:2,sk:[],e:[
- {t:'Assieds-toi et ferme les yeux.',s:'Respire trois fois, puis rouvre-les.'},
- {t:'Imagine une action que tu réussis.',s:'Comme si tu y étais.'},
- {t:'Imagine une erreur. Tu souffles et tu continues.',s:'Tu joues déjà la suivante.'},
+ {g:1,t:'Assieds-toi et ferme les yeux.',s:'Respire trois fois, puis rouvre-les.'},
+ {g:2,t:'Imagine une action que tu réussis.',s:'Comme si tu y étais.'},
+ {g:2,t:'Imagine une erreur. Tu souffles et tu continues.',s:'Tu joues déjà la suivante.'},
  {mot:1}],fin:'Tu as déjà commencé ton match.'}
 ];
 // La routine de lancer franc se range avec les exercices de tir : elle s'ouvre depuis la fiche « bl2 » (index.html).
@@ -58,6 +59,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mt{display:flex;flex-direction:column;min-height:100%;color:#fff}
 .mt .pts{display:flex;gap:6px;flex:1}.mt .pts i{height:6px;border-radius:3px;background:#4a463e;flex:1;max-width:60px}.mt .pts i.on{background:var(--or)}
 .mt .cor{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;width:100%;max-width:560px;margin:0 auto;padding:24px 20px;text-align:center}
+.mt .des{border-radius:14px;overflow:hidden;background:#F1EADC;width:min(100%,340px,42vh);margin:0 auto}.mt .des svg{display:block;width:100%}.fam .vig{width:100%;margin-bottom:6px}
 .mt h2{font-size:clamp(28px,8vw,40px);line-height:1.15;color:#fff}.mt .pr{font-size:18px;color:#DAD4C8}
 .mt .bas{position:sticky;bottom:0;background:#0f0f0f;padding:12px 20px calc(20px + env(safe-area-inset-bottom));display:grid;gap:4px;width:100%;max-width:560px;margin:0 auto}
 .mt .bas .bt{width:100%;justify-content:center;min-height:56px;font-size:18px}.mt .bas .lien{color:#DAD4C8;justify-self:center}
@@ -77,7 +79,7 @@ const mental7=P=>{const j=(P.mental||{}).jours||{};let n=0;for(let i=0;i<7;i++)n
 const conseil=P=>{const k=analyse(P).mental;return MENT.find(x=>x.sk.includes(k))||MENT[0]};
 const btAide=()=>`<button class="mtaide" data-a="mtaide">${ic('users')}<span style="flex:1">Ça ne va pas ? Trouve de l'aide</span>${ic('dr')}</button>`;
 function blocMental(P){const c=conseil(P),d=priv();
- return`<section class="bloc"><h2>Comment tu te sens ?</h2><p>Choisis. Ça prend une à deux minutes.</p><div class="fams" style="margin-top:12px">${MENT.map(x=>`<button class="fam ${x===c?'on':''}" data-a="mt" data-v="${x.id}">${ic(x.ic)}<b>${x.n}</b><small>${x.b}</small>${x===c?'<span class="tag d">Conseillé pour toi</span>':''}</button>`).join('')}</div></section>
+ return`<section class="bloc"><h2>Comment tu te sens ?</h2><p>Choisis. Ça prend une à deux minutes.</p><div class="fams" style="margin-top:12px">${MENT.map(x=>`<button class="fam ${x===c?'on':''}" data-a="mt" data-v="${x.id}">${window.vignette?vignette('m_'+x.id):ic(x.ic)}<b>${x.n}</b><small>${x.b}</small>${x===c?'<span class="tag d">Conseillé pour toi</span>':''}</button>`).join('')}</div></section>
  <section class="bloc">${btAide()}</section>
  ${PRIVE.ko&&!PRIVE.pret()?`<section class="bloc"><p class="note">${ic('alert')}<span>Tes réussites ne s'affichent pas pour l'instant. Réessaie plus tard.</span></p></section>`:d.mot||d.reussites.length?`<section class="bloc"><h2>Rien qu'à moi</h2><div class="carte">${d.mot?`<p class="cap">Mon mot</p><p class="gros">${esc(d.mot)}</p>`:''}${d.reussites.length?`<p class="cap" style="margin-top:14px">Mes réussites</p><ul class="mtre">${d.reussites.slice(-5).reverse().map(x=>`<li><span>${esc(x.t)}</span><button class="lien" data-a="mtsup" data-v="${esc(x.k)}" aria-label="Effacer cette réussite">Effacer</button></li>`).join('')}</ul>`:''}</div></section>`:''}
  <section class="bloc"><p class="note">${ic('lock')}<span>Ton mot et tes réussites : tes coachs ne les voient pas. Ils voient seulement combien d'exercices tu as faits.</span></p></section>`}
@@ -93,14 +95,15 @@ let mtT=null;
 const mtStop=()=>{clearInterval(mtT);mtT=null};
 {const o=fermer;fermer=function(){mtStop();o()}}
 const mtX=()=>V.mt.id===LANCER.id?LANCER:MENT.find(x=>x.id===V.mt.id);
+const dMent=(x,g)=>g&&window.dessin1?`<div class="des">${dessin1('m_'+x.id,g)}</div>`:'';
 function fMent(){const M=V.mt,x=mtX(),n=x.e.length,s=x.e[M.i],T=(t,p)=>`<h2>${A$(t)}</h2>${p?`<p class="pr">${A$(p)}</p>`:''}`;let c,b=bt('mtok','Suivant','','dr'),l='';
  if(!s){c=T('Bien joué.',x.fin);b=bt('mtfin','Terminer','','check')}
  else if(s.souffle){c=T('Respire avec le cercle.','Arrête si tu ne te sens pas bien.')+`<div class="souffle" id="mtc">60</div><p id="mts" class="pr" aria-live="polite">Une minute.</p>`;b=bt('mtsouf','Commencer','','play');l=`<button class="lien" data-a="mtok">Passer</button>`}
  else if(s.mot){c=T('Choisis ton mot.','Dis-le dans ta tête.')+`<div class="chx g2">${MOTS.map(m=>`<button data-a="mtmot" data-v="${m}" class="${M.mot===m?'on':''}" aria-pressed="${M.mot===m}">${m}</button>`).join('')}</div><label><span class="vh">Ou écris le tien</span><input data-b="V.mt.mien" maxlength="20" value="${esc(M.mien)}" placeholder="Ou écris le tien"></label>`}
  else if(s.reussite){c=T('Écris-la en une phrase.','Tes coachs ne la verront pas.')+`<label><span class="vh">Ma réussite</span><textarea data-b="V.mt.txt" maxlength="140" placeholder="Ex. Ma passe pour le dernier panier">${esc(M.txt)}</textarea></label>`;b=bt('mtok','Garder','','check');l=`<button class="lien" data-a="mtsans">Je préfère ne pas écrire</button>`}
- else if(s.phrase){const p=PHRASES[M.ph];c=p?T('Dis plutôt :')+`<p class="gros" style="font-size:34px;color:var(--or)">« ${A$(p[1])} »</p><p class="pr">Répète-la trois fois dans ta tête.</p>`:T('Quelle phrase tu te dis ?')+`<div class="chx">${PHRASES.map((q,i)=>`<button data-a="mtph" data-v="${i}">« ${A$(q[0])} »</button>`).join('')}</div>`;if(!p)b=''}
+ else if(s.phrase){const p=PHRASES[M.ph];c=p?dMent(x,2)+T('Dis plutôt :')+`<p class="gros" style="font-size:34px;color:var(--or)">« ${A$(p[1])} »</p><p class="pr">Répète-la trois fois dans ta tête.</p>`:T('Quelle phrase tu te dis ?')+`<div class="chx">${PHRASES.map((q,i)=>`<button data-a="mtph" data-v="${i}">« ${A$(q[0])} »</button>`).join('')}</div>`;if(!p)b=''}
  else if(s.routine){c=T('Touche tes gestes, dans l\'ordre.','Trois ou quatre suffisent.')+`<div class="chx">${GESTES.map(g=>{const k=M.r.indexOf(g);return`<button data-a="mtg" data-v="${esc(g)}" class="${k>=0?'on':''}" aria-pressed="${k>=0}">${k>=0?k+1+'. ':''}${g}</button>`}).join('')}</div>`;b=bt('mtok','Garder ma routine','','check')}
- else c=T(s.t,s.s);
+ else c=dMent(x,s.g)+T(s.t,s.s);
  return`<div class="plein k" role="dialog" aria-modal="true" aria-label="${esc(x.n)}"><div class="mt"><div class="barh"><div class="pts" role="img" aria-label="Étape ${Math.min(M.i+1,n)} sur ${n}">${x.e.map((_,i)=>`<i class="${i<=M.i?'on':''}"></i>`).join('')}</div><button class="x" data-a="fermer" aria-label="Fermer">${ic('x')}</button></div><div class="cor">${c}</div><div class="bas">${b}${l}</div></div></div>`}
 const mtAff=()=>{ouvrir(fMent);const n=sur.querySelector('.plein');if(n)n.scrollTop=0};
 const mtAvance=()=>{mtStop();V.mt.i++;mtAff()};
