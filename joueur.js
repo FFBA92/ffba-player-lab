@@ -1,6 +1,6 @@
 /* =====================================================================
    ESPACE JOUEUR SIMPLIFIÉ (12 à 17 ans)
-   Cinq onglets : Aujourd'hui, Carnet, Progrès, Coach, Plus.
+   Cinq onglets : Aujourd'hui, Carnet, Bibliothèque, Coach, Plus.
    Règle : une seule action à la fois, des phrases courtes.
    Rien n'est supprimé : les anciens écrans complets restent accessibles
    (Ma semaine, Mes exercices, Mon analyse, Tous mes chiffres, Inner Game).
@@ -24,10 +24,10 @@ Object.assign(IC,{
  ok:'<circle cx="12" cy="12" r="9"/><path d="M8.500 15h7M9 9.500v.1M15 9.500v.1"/>',
  fatigue:'<circle cx="12" cy="12" r="9"/><path d="M8.500 16.500c1-1.300 2.200-1.900 3.500-1.900s2.500.600 3.500 1.900M7.500 10h3M13.500 10h3"/>',
  gauche:'<path d="M15 5l-7 7 7 7"/>'});
-NAV.splice(0,NAV.length,['jour',"Aujourd'hui","Aujourd'hui",'target'],['carnet','Carnet','Mon carnet','book'],['progres','Progrès','Mes progrès','trend'],['coach','Coach','Mon coach','chat'],['plus','Plus','Plus','points']);
-Object.assign(ECR,Object.fromEntries(NAV.map(n=>[n[0],n[2]])));
+NAV.splice(0,NAV.length,['jour',"Aujourd'hui","Aujourd'hui",'target'],['carnet','Carnet','Mon carnet','book'],['exos','Bibliothèque','Bibliothèque','dumbbell'],['coach','Coach','Mon coach','chat'],['plus','Plus','Plus','points']);
+Object.assign(ECR,Object.fromEntries(NAV.map(n=>[n[0],n[2]])),{progres:'Mes progrès'});
 // D'où l'on vient : chaque écran complet a un bouton retour vers son onglet.
-const PARENT={semaine:'jour',match:'carnet',analyse:'progres',detail:'progres',exos:'plus',profil:'plus',inner:'plus'};
+const PARENT={semaine:'jour',match:'carnet',progres:'plus',analyse:'progres',detail:'progres',profil:'plus',inner:'plus'};
 const volet=id=>PL_VOLETS.find(v=>v.id===id);
 const parentDe=t=>{const v=volet(t);return v?(v.place==='coach'?'coach':'plus'):PARENT[t]};
 
@@ -43,12 +43,13 @@ body.j .nav{grid-template-columns:repeat(5,1fr)}body.j .nav button{font-size:12p
 .sens{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:14px}.sens button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:64px;border-radius:10px}.sens button:hover{background:#F6F1E7}.sens .ic{width:30px;height:30px;color:var(--ort)}.sens .vd{width:26px;height:26px;margin:2px;border-radius:50%;border:2px dashed #CFC5B0}
 .rang{display:flex;gap:14px;align-items:center;width:100%;padding:16px;background:#fff;border:1px solid var(--li);border-radius:12px;margin-top:10px;min-height:68px}.rang>.ic:first-child{color:var(--ort)}.rang b{font:700 17px/1.2 var(--t)}.rang .g{flex:1;min-width:0}
 .grand{font:800 60px/1 var(--t);letter-spacing:-.04em}
+@media(max-width:369px){body.j .nav button{font-size:11px}}
 @media(min-width:700px){.jh{padding:34px 24px 96px}.une{max-width:620px}}
 @media(min-width:1000px){body.j .ret{margin-left:0}body.j .nav{grid-template-columns:1fr}body.j .nav button{font-size:16px}.nav .pn{position:static;margin-left:auto}}
 </style>`);
 
 /* ---------- Cadre : en-tête, retour, cinq onglets ---------- */
-cadre=function(h){const P=P0(),n=nonLus()+(typeof vNouv==='function'?vNouv().length:0),pa=parentDe(V.tab),act=pa||V.tab;
+cadre=function(h){const P=P0(),n=nonLus()+(typeof vNouv==='function'?vNouv().length:0),pa=parentDe(V.tab),act=parentDe(pa)||pa||V.tab;
  return`<header class="tete"><img src="${LOGO}" alt="FFBA"><div class="nm">FFBA Player Lab<span>${esc(P.profil.prenom)}</span></div><button class="fdbt" data-a="fredliste" aria-label="Les messages de Fred" style="background-image:url('${TETE}')"></button></header><main class="page" id="page">${pa&&!V.d?`<button class="ret" data-a="tab" data-v="${pa}">${ic('gauche')}Retour</button>`:''}${h}</main>${V.neuf?'':`<nav class="nav" aria-label="Espaces"><img class="log" src="${LOGO}" alt="">${NAV.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${act===x[0]?'on':''}" ${act===x[0]?'aria-current="page"':''} aria-label="${x[2]}${x[0]==='coach'&&n?`, ${n} réponse${n>1?'s':''} à lire`:''}">${ic(x[3])}<span class="court-n">${x[1]}</span><span class="long">${x[2]}</span>${x[0]==='coach'&&n?`<b class="pn">${n}</b>`:''}</button>`).join('')}</nav>`}`};
 const tetiere=(t,p)=>`<div class="jh">${COURT}<div class="in"><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div></div>`;
 const rang=(a,v,i,t,p)=>`<button class="rang" data-a="${a}" ${v?`data-v="${esc(v)}"`:''}>${ic(i)}<span class="g"><b>${t}</b>${p?`<br><span class="mu pt">${p}</span>`:''}</span>${ic('dr','s')}</button>`;
@@ -93,6 +94,11 @@ function vSemaineSimple(){const P=P0(),A=analyse(P),W=programme(S,P,A);V.W=W;con
  <section class="bloc carte noir"><p class="cap">${S.fred.valide?'Le défi de Fred':'Le défi de la semaine'}</p><p style="font-size:18px;margin-top:6px">${esc(S.fred.txt)}</p>${/^https:\/\//.test(S.fred.lien||'')?`<a class="bt l" style="margin-top:12px" href="${esc(S.fred.lien)}" target="_blank" rel="noopener">${ic('play','s')}Voir la vidéo</a>`:''}</section>
  <section class="bloc carte"><details style="border:0;margin:0"><summary>${ic('bas','s')}Mes trois missions</summary>${missions(P,A).map(x=>`<label class="ck"><input type="checkbox" data-a="miss" data-v="${x[0]}" ${mi[x[0]]?'checked':''}><span><b>${SK[x[2]].n}.</b> ${A$(x[3])}</span></label>`).join('')}<button class="lien" data-a="clore">Terminer ma semaine</button></details></section></div>`}
 
+/* ---------- Bibliothèque : le joueur choisit, rien n'est imposé ---------- */
+function vBiblioJ(){const f=V.f,P=P0(),A=analyse(P),all=toutEx(),mx=nivMax(P),l=filtre(all,f).filter(e=>!f.k||e.lv<=mx&&!e.phys&&!(jeune(P)&&des14(e)));
+ return tetiere('Bibliothèque','Tu veux travailler quoi ?')+`<div class="in"><section class="une">${recherche('V.f','rech')}</section>${A.stop?`<div class="stop bloc"><div class="li">${ic('alert')}<h3>Pas d'effort pour l'instant</h3></div><p style="margin-top:8px">Tu peux lire les fiches. Parle d'abord à ton coach.</p></div>`:''}
+ ${f.k&&SK[f.k]?`<div class="bloc carte li ent"><span><span class="cap">Exercices pour</span><br><b>${SK[f.k].n}</b></span><button class="lien" data-a="bibk" data-v="">Tout voir</button></div>`:`<div class="bloc">${familles('V.f',all)}${rubriques('V.f',all)}</div>`}${actif(f)?listeEx(l,f):''}</div>`}
+
 /* ---------- Mon carnet ---------- */
 const CONF={4:'Oui',3:'Un peu',2:'Non'};
 const DCOURT=['Oser tirer','Garder le ballon','Défendre sur mon joueur','Finir près du cercle','Le physique','Rester positif{ve}','Comprendre les consignes','Trouver ma place',"Mettre de l'intensité",'Prendre le temps de choisir','Oublier mes erreurs','Le temps sur le banc'],DPREM=[0,1,2,3,8,10];
@@ -128,7 +134,7 @@ function vCoachJ(){const vs=PL_VOLETS.filter(v=>v.place==='coach');
  ${vs.length?`<div class="bloc">${vs.map(v=>rang('tab',v.id,v.icone,v.nom,v.phrase)).join('')}</div>`:''}<section class="bloc"><h2>Nos échanges</h2>${fil(MOI.id)}</section></div>`}
 
 /* ---------- Plus ---------- */
-function vPlus(){return tetiere('Plus','')+`<div class="in" style="margin-top:-56px;position:relative">${PL_VOLETS.filter(v=>v.place!=='coach').map(v=>rang('tab',v.id,v.icone,v.nom,v.phrase)).join('')}${rang('tab','exos','dumbbell','Tous les exercices','Pour travailler autre chose')}${volet('mental')?'':rang('tab','inner','heart','Inner Game','Mes outils pour la tête')}${rang('tab','profil','user','Mon profil','Mes infos et ce que je partage')}${rang('sortir','','lock','Se déconnecter','')}</div>`}
+function vPlus(){return tetiere('Plus','')+`<div class="in" style="margin-top:-56px;position:relative">${PL_VOLETS.filter(v=>v.place!=='coach').map(v=>rang('tab',v.id,v.icone,v.nom,v.phrase)).join('')}${rang('tab','progres','trend','Mes progrès','Mes tirs et mes chiffres')}${volet('mental')?'':rang('tab','inner','heart','Inner Game','Mes outils pour la tête')}${rang('tab','profil','user','Mon profil','Mes infos et ce que je partage')}${rang('sortir','','lock','Se déconnecter','')}</div>`}
 
 /* ---------- Fiche d'exercice : l'essentiel d'abord ---------- */
 {const complet=fExo;fExo=function(id,k){if(V.mode!=='joueur')return complet(id,k);const e0=exo(S,id),P=P0();if(!e0)return'';const e=adapte(e0,P),alt=jeune(P)&&des14(e)?exo(S,des14(e)):null;const d=k?((P.week.done||{})[k]||null):null,bl=k&&e.phys&&!(P.week.valid&&V.W&&P.week.valid.sign===V.W.sign);
@@ -149,14 +155,15 @@ function vNeuf(){const d=V.d,e=V.etape||0,T=4;let h='';
 {const o=verif;verif=function(i){if(i===2){V.err='';return true}return o(i)}}
 
 /* ---------- Écrans ---------- */
-Object.assign(VUES,{jour:vJour,semaine:vSemaineSimple,carnet:vCarnetJ,progres:vProgresJ,detail:()=>vProgres(),coach:vCoachJ,plus:vPlus,match:()=>V.d&&V.form==='match'&&V.neufm&&!V.complet?vMatchCourt():V.d&&V.form==='match'?vSaisie():vCarnetJ()});
+Object.assign(VUES,{jour:vJour,exos:vBiblioJ,semaine:vSemaineSimple,carnet:vCarnetJ,progres:vProgresJ,detail:()=>vProgres(),coach:vCoachJ,plus:vPlus,match:()=>V.d&&V.form==='match'&&V.neufm&&!V.complet?vMatchCourt():V.d&&V.form==='match'?vSaisie():vCarnetJ()});
 const vueDe=t=>VUES[t]||(volet(t)||{}).vue||vJour;
 
 /* ---------- Actions ---------- */
 let ecoutePrive=false;
 function ouvreCarnet(){if(ecoutePrive||typeof PRIVE==='undefined')return;ecoutePrive=true;PRIVE.apres.push(()=>{const a=document.activeElement;if(V.mode==='joueur'&&(V.tab==='carnet'||V.tab==='match'&&V.em===3)&&!V.sur&&!(a&&(a.id==='cnt'||a.id==='momc')))render()})}
+const razBib=k=>Object.assign(V.f,{q:'',t:'',k:k||'',n:'',s:'',moi:false,fa:'',ss:'',l:''});
 const suivre=(k,f)=>{const o=ACT[k];ACT[k]=(v,e)=>f(o,v,e)};
-suivre('entrer',(o,v)=>{const P=S.players[v];if(P&&P.bienvenue)fvu.bienvenue=1;o(v);V.tab='jour';V.cn=null;V.msg='';V.ecr='';ouvreCarnet();if(P&&!P.bienvenue){P.bienvenue=true;garder()}render(1)});
+suivre('entrer',(o,v)=>{const P=S.players[v];if(P&&P.bienvenue)fvu.bienvenue=1;o(v);razBib();V.tab='jour';V.cn=null;V.msg='';V.ecr='';ouvreCarnet();if(P&&!P.bienvenue){P.bienvenue=true;garder()}render(1)});
 suivre('profok',(o,v,e)=>{const n=V.neuf;if(V.d&&!n&&JSON.stringify(V.d.sem)!==JSON.stringify(P0().profil.sem))delete V.d.jours;else if(V.d&&!n&&V.joursvus)delete V.d.jours;const j=V.joursvus;o(v,e);if((n||j)&&!V.neuf&&!V.edit){V.joursvus=false;V.tab='jour';render(1)}});
 suivre('tab',(o,v,e)=>{V.ecr='';V.err='';V.pages=0;if(v==='carnet')V.cn=null;o(v,e);if(v==='carnet'&&typeof PRIVE!=='undefined')PRIVE.lire();if(v==='coach')marquerLu()});
 suivre('nmatch',(o,v,e)=>{V.em=0;V.dtout=false;V.ma={t:'',p:false};o(v,e);const m=matchARaconter(P0());if(m){V.d.date=m;render(1)}});
@@ -174,6 +181,7 @@ Object.assign(ACT,{
  sensj(v){V.sj=v;ouvrir(fSens)},
  sensok(v){const P=P0(),d=V.sj,stop=P.etat.douleur;fermer();if(d===today()){P.etat.date=d;noteJour(P,{f:v});change(()=>{if(v==='mal')P.etat.douleur=true;else P.etat.fatigue=FORME[v][1]});toast(v==='mal'?"Pas d'effort aujourd'hui. Dis-le à ton coach et à un parent.":stop?"C'est noté. Ton coach doit encore lever l'arrêt.":"C'est noté.")}else{noteJour(P,{f:v},d);garder();toast(v==='mal'?"C'est noté. Si tu as encore mal, touche le jour d'aujourd'hui.":"C'est noté.")}render()},
  pasjoue(v){P0().week.sansm=v;garder();render(1)},
+ bibk(v){V.tab='exos';razBib(v);render(1)},
  voirjour(v){V.jour=+v;V.tab='semaine';render(1)},
  async cnok(){const t=V.cn.t.trim(),P=P0(),k=today();if(!t&&!pagesDe()[k])return toast('Écris une phrase.');const p=garderPage(P,k,t?{t}:null,V.cn.p);render(1);direPage(await p,t?"C'est gardé.":'Page effacée.')},
  cnmontre(v){const P=P0(),m=montree(P,v);copiePage(P,v,m?null:pagesDe()[v]);V.cn=null;render();toast(m?'Ton coach ne la voit plus.':'Ton coach peut la lire.')},
