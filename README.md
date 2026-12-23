@@ -4,6 +4,7 @@
 - `exercices.js` : la bibliothèque étendue (129 exercices en plus des 62 de `index.html`), facile à modifier ligne par ligne.
   Les dosages des 12-13 ans et les exercices réservés à partir de 14 ans sont dans `PL_JEUNES`, en bas du fichier.
 - `dessins.js` : les deux dessins explicatifs de chaque fiche (tableau `PL_DESSINS` : légende, scène, légende, scène). Le mode d'emploi des scènes est en haut du fichier.
+- `maj.js` : prévient quand une nouvelle version est en ligne et que la page est restée ouverte.
 - `joueur.js` : l'espace joueur simplifié (Aujourd'hui, Carnet, Progrès, Coach, Plus) et la façon d'y ajouter un volet.
 - `video.js` : l'analyse vidéo d'une action (le joueur dépose une vidéo privée, un coach de l'Académie analyse et valide) ; `video-atelier.js` : le lecteur avec ralenti et dessins. Base : `supabase/2026-12-22-videos.sql`.
 - `apercu/` : l'aperçu de l'analyse vidéo avec des données fictives (`python3 apercu/construire.py DOSSIER`), non utilisé par l'appli.

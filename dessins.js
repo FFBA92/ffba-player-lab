@@ -250,6 +250,8 @@ function images(a,b){const P=[plan(a),plan(b)],w=Math.max(120,...P.map(({box:q})
 window.PL_DESSIN={POSES,PROPS,images};
 // Les deux dessins d'une fiche. La version « _j » est celle des moins de 14 ans quand le geste change.
 window.dessins=(id,jeune)=>{const d=jeune&&PL_DESSINS[id+'_j']||PL_DESSINS[id];if(!d)return'';const I=images(d[1],d[3]);return`<div class="dess">${I.map((g,i)=>`<figure>${g}<figcaption><b>${i+1}</b>${d[i*2]}</figcaption></figure>`).join('')}</div>`};
+// Le second dessin seul, en vignette dans les listes.
+window.vignette=(id,jeune)=>{const d=jeune&&PL_DESSINS[id+'_j']||PL_DESSINS[id];return d?`<span class="vig">${images(d[3],d[3])[0]}</span>`:''};
 })();
 
 /* Chaque fiche : légende 1, scène 1, légende 2, scène 2. */
