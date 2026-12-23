@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8><script type=importmap>{"imports":{"three":"/three.module.js"}}</script><body style="background:#EFE8DA"><script src="/dessins.js"></script><script type=module>
+import{T,joueur,OUVERT,matBallon}from'./corps.js';
+const U=6.7,PX=3.6,SS=2; // unités du dessin par unité du corps ; pixels par unité ; suréchantillonnage
+const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.shadowMap.enabled=true;
+const s=new T.Scene();s.add(new T.HemisphereLight(0xffffff,0xc9b698,2.1));const d=new T.DirectionalLight(0xfff6ea,2);d.position.set(-12,16,30);d.castShadow=true;d.shadow.intensity=.45;d.shadow.radius=4;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:90});d.shadow.bias=-.0006;d.shadow.normalBias=.04;s.add(d,d.target);const d2=new T.DirectionalLight(0xe8eeff,1.1);d2.position.set(20,8,-10);s.add(d2);
+const TIR=/^(armer|tir\w*|fige|envol|doublePas|finitionBasse|lobe|assisTir2?|vertical)$/,UNE=/^(passeUneMain|finitionBasse|lobe|tirUneMain2?|hanche)$/,NIV=/^(pompe|planche(?!Cote)|incline)/;
+window.rend=cle=>{const m=cle.split('-'),p=m[0],P=PL_DESSIN.POSES[p],eq=m[1].slice(0,2)==='to'?'toi':m[1].slice(0,2),look=+m[1].slice(-1),x=m.slice(2),g=x.includes('g');
+ const objet=x.find(q=>q.length>2)||'',o={pose:p,eq,look,gauche:g,num:eq==='df'?[4,12,8][look%3]:0,objet,deux:p==='porte'||p==='porteBas'||p==='charniere',poing:!!objet,ouvert:OUVERT.test(p),niveau:/^incline/.test(p)?3.95:NIV.test(p),
+  balle:x.includes('b')?(UNE.test(p)?'une':'deux'):'',tir:TIR.test(p),dribble:x.includes('dd')?'deux':x.includes('d')?1:0};
+ const yaw=(P.F===2?0:P.F?8:68)*(g?-1:1)*Math.PI/180;
+ let G=joueur(P,o);const L=G.userData,pres={};for(const q of'lr')pres[q]=/^incline|^pompe/.test(p)||L.mains[q].y-L.bas<1.35;if((pres.l||pres.r)&&P.F!==2){jette(G);G=joueur(P,{...o,sol:pres})}
+ const f=new T.Group();f.add(G);f.rotation.y=yaw;s.add(f);f.updateMatrixWorld(true);const D=G.userData;
+ const B=[1e9,1e9,-1e9,-1e9],v=new T.Vector3();G.traverse(q=>{if(!q.isMesh)return;const a=q.geometry.attributes.position;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(q.matrixWorld);B[0]=Math.min(B[0],v.x);B[1]=Math.min(B[1],v.y);B[2]=Math.max(B[2],v.x);B[3]=Math.max(B[3],v.y)}});
+ const M=.12,bas=Math.min(D.bas,B[1]);B[0]-=M;B[1]-=M;B[2]+=M;B[3]+=M;
+ const w=Math.round((B[2]-B[0])*U*PX),h=Math.round((B[3]-B[1])*U*PX);r.setSize(w*SS,h*SS,false);
+ const c=new T.OrthographicCamera(B[0],B[2],B[3],B[1],-60,60);r.render(s,c);
+ const k=document.createElement('canvas');k.width=w;k.height=h;const z=k.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(r.domElement,0,0,w,h);
+ const n=q=>Math.round(q*U*10)/10,e=q=>{f.localToWorld(v.copy(q));return[n(v.x),n(bas-v.y)]},pr=g?'l':'r',lo=g?'r':'l';
+ const info=[n(B[0]),n(bas-B[3]),n(B[2]-B[0]),n(B[3]-B[1]),...e(D.mains[pr]),...e(D.mains[lo]),...D.balles.flatMap(b=>[...e(b.c),8])];
+ s.remove(f);jette(G);return[k.toDataURL('image/webp',.84),info]};
+const jette=G=>G.traverse(q=>{if(q.isMesh){q.geometry.dispose()}});
+window.ballon=()=>{const m=new T.Mesh(new T.SphereGeometry(1.18,48,32),matBallon);m.rotation.set(.3,.5,.2);s.add(m);r.setSize(240,240,false);r.render(s,new T.OrthographicCamera(-1.2,1.2,1.2,-1.2,-60,60));s.remove(m);const k=document.createElement('canvas');k.width=k.height=80;k.getContext('2d').drawImage(r.domElement,0,0,80,80);return k.toDataURL('image/webp',.86)};window.pret=1;
+</script>
