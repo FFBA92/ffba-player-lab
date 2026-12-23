@@ -14,6 +14,7 @@
 - `supabase/schema.sql` : la base de données et ses règles de sécurité, à coller une fois dans Supabase.
 - `prive.js` : ce que le joueur garde pour lui (carnet Inner Game, préparation mentale). Rien de privé ne doit aller dans la fiche `joueurs`, que les coachs reçoivent.
 - `mental.js` : la préparation mentale (exercices courts, page d'aide). Ce que le joueur y écrit va dans la table `prive`.
+- `fred.js` : le mot de Fred, un par jour, et sa relecture dans l'espace coach. Les textes sont dans la table `mots_fred` (`supabase/2026-12-23-mots-fred.sql`) : jamais dans le dépôt, qui est public, et jamais visibles des joueurs avant l'accord de Fred.
 - `supabase/2026-12-22-prive.sql` : crée la table `prive`, à lancer avant de mettre `prive.js` en ligne.
 - `vendor/supabase.js` : bibliothèque Supabase (version 2.119.2), servie avec le site.
 - `img/` : les photos.
