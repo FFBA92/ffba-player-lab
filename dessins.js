@@ -238,12 +238,21 @@ function images(a,b,id=''){const look=lookDe(id),P=[plan(a,look),plan(b,look)],w
 window.PL_DESSIN={POSES,PROPS,images,cles:(t,id)=>{const E={k:1,look:lookDe(id),nbEq:0,nbDf:0,mains:[],box:[0,0,0,0]};t.split(/\s+/).forEach(w=>{const n=w.split('@')[0],v=w.slice(n.length+1);if(POSES[n]&&!v.includes(','))perso(w,E)});return[...E.cles||[]]}};
 // Les deux dessins d'une fiche. La version « _j » est celle des moins de 14 ans quand le geste change.
 window.dessins=(id,jeune)=>{const d=jeune&&PL_DESSINS[id+'_j']||PL_DESSINS[id];if(!d)return'';const I=images(d[1],d[3],id);return`<div class="dess">${I.map((g,i)=>`<figure>${g}<figcaption><b>${i+1}</b>${d[i*2]}</figcaption></figure>`).join('')}</div>`};
+// Un seul des deux dessins (n = 1 ou 2), sans légende.
+window.dessin1=(id,n)=>{const d=PL_DESSINS[id];return d?images(d[n*2-1],d[n*2-1],id)[0]:''};
 // Le second dessin seul, en vignette dans les listes.
 window.vignette=(id,jeune)=>{const d=jeune&&PL_DESSINS[id+'_j']||PL_DESSINS[id];return d?`<span class="vig">${images(d[3],d[3],id)[0]}</span>`:''};
 })();
 
 /* Chaque fiche : légende 1, scène 1, légende 2, scène 2. */
 window.PL_DESSINS={
+/* ---- Mindset (mental.js) : un dessin pour « g:1 », un pour « g:2 » ; le second sert aussi d'image dans la liste ---- */
+m_doute:['Pense à une action réussie','chaise@50 assis@50 panier@168 ballon@128,34','Tu l’as déjà fait','panier@170 tir@50*^10 tir@74,26,158,30'],
+m_trac:['Tes deux pieds au sol','chaise@95 assis@95','Souffle doucement','respire@80 dit@125,28,Pffff…'],
+m_rate:['Souffle, relâche les épaules','respire@80 dit@125,28,Pffff…','Reviens défendre','defense@60 va@110,120,160,120'],
+m_tete:['Regarde un seul point','respire@50 cible@160','Une seule chose à la fois','defense@80 dit@125,40,Je_défends_bas'],
+m_dur:['La phrase qui te freine','debout@80 dit@115,20,Je_vais_rater','Une phrase qui t’aide','panier@180 armer@60* dit@75,12,Je_regarde_le_cercle'],
+m_match:['Assis, tu respires','chaise@95 assis@95 dit@135,60,Pffff…','Imagine : tu réussis','panier@165 doublePas@105*^18'],
 /* ---- Tir avec la machine ---- */
 dd1:['Pieds prêts avant la passe','machine@172 mainsPretes@50 passe@146,92,88,92','Tire, garde la main haute','panier@170 tir@50*^10 tir@74,26,158,30'],
 dd2:['Entre dans la passe, mains prêtes','machine@172 recoit@50 passe@146,92,98,92','Tire sans baisser le ballon','panier@170 tir@50*^10 tir@74,26,158,30'],
