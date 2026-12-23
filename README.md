@@ -15,6 +15,7 @@
 - `prive.js` : ce que le joueur garde pour lui (carnet Inner Game, préparation mentale). Rien de privé ne doit aller dans la fiche `joueurs`, que les coachs reçoivent.
 - `mental.js` : la préparation mentale (exercices courts, page d'aide). Ce que le joueur y écrit va dans la table `prive`.
 - `fred.js` : le mot de Fred, un par jour, et sa relecture dans l'espace coach. Les textes sont dans la table `mots_fred` (`supabase/2026-12-23-mots-fred.sql`) : jamais dans le dépôt, qui est public, et jamais visibles des joueurs avant l'accord de Fred.
+- `fred.html` : la page où Fred répond aux textes, sans compte, avec un lien privé (`fred.html#CODE`). Base : `supabase/2026-12-23-avis-fred.sql`, qui explique comment couper l'accès. Ne jamais écrire le code dans le dépôt.
 - `supabase/2026-12-22-prive.sql` : crée la table `prive`, à lancer avant de mettre `prive.js` en ligne.
 - `vendor/supabase.js` : bibliothèque Supabase (version 2.119.2), servie avec le site.
 - `img/` : les photos.
