@@ -6,7 +6,7 @@
 - `dessins.js` : les poses et les deux dessins explicatifs de chaque fiche (tableau `PL_DESSINS` : légende, scène, légende, scène). Le mode d'emploi des scènes est en haut du fichier.
 - `joueurs.js` et `img/joueurs/` : les images des joueurs, calculées par `outils/joueurs/` (mode d'emploi dans son `LISEZMOI.md`). Après une nouvelle pose ou une nouvelle scène, relancer ce calcul.
 - `maj.js` : prévient quand une nouvelle version est en ligne et que la page est restée ouverte.
-- `joueur.js` : l'espace joueur simplifié (Aujourd'hui, Carnet, Progrès, Coach, Plus) et la façon d'y ajouter un volet.
+- `joueur.js` : l'espace joueur simplifié (Aujourd'hui, Carnet, Bibliothèque, Coach, Plus) et la façon d'y ajouter un volet.
 - `video.js` : l'analyse vidéo d'une action (le joueur dépose une vidéo privée, un coach de l'Académie analyse et valide) ; `video-atelier.js` : le lecteur avec ralenti et dessins. Base : `supabase/2026-12-22-videos.sql`.
 - `apercu/` : l'aperçu de l'analyse vidéo avec des données fictives (`python3 apercu/construire.py DOSSIER`), non utilisé par l'appli.
 - `calendriers.js` : l'onglet « Pros » (calendriers officiels, diffuseurs, résumés). Dates et diffuseurs à revoir chaque été.
