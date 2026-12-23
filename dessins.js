@@ -1,13 +1,14 @@
 /* =====================================================================
    FFBA PLAYER LAB · DESSINS DES EXERCICES
    Deux dessins par fiche : un personnage articulé montre l'action.
-   Le joueur est en maillot doré. Partenaire en blanc, défenseur en noir.
+   Le joueur est en maillot doré avec le logo de l'académie. Partenaire en blanc, défenseur en noir avec un numéro.
 
    Une scène est une suite de mots séparés par des espaces :
      pose@x        un personnage (poses dans POSES), x de 0 à 200
        <           regarde vers la gauche     ^20  décollé du sol de 20
        +           partenaire                 !    défenseur
        *           ballon dans les mains      ~    en dribble
+       %           autre joueur de l'équipe (autre tête)
        =objet      objet tenu : haltere, baton, balle, telephone, carnet, gourde, pomme
      panier@x mur@x plot@x marche@x banc@x chaise@x signal@x mannequin@x
      tapis lit echelle@x cible@x sac@x tele@x barre@x… (liste dans PROPS ; signal éteint = eteint@x)
@@ -19,7 +20,8 @@
    ===================================================================== */
 (()=>{
 const SOL=164,OR='#C1A35F',NO='#1A1A1A',PEAU='#A9714B',PEAU2='#8E5C3B',GRIS='#8A8272';
-const TR={toi:[OR,'#A88B4A',NO],eq:['#FFFFFF','#E3DCCB',GRIS],df:['#3A3A3A','#2A2A2A','#6B6455']};
+// Maillot, liseré, short, bas du short
+const EQ={toi:[OR,'#1A1A1A','#262322',OR],eq:['#FFFFFF',OR,'#F1ECE0',OR],df:['#2B2B2B','#D8D2C4','#2B2B2B','#D8D2C4']};
 const L={T:36,U:18,F:17,C:27,J:27,P:11};
 const R=Math.PI/180,pt=(p,l,a)=>[p[0]+l*Math.sin(a*R),p[1]+l*Math.cos(a*R)];
 /* Angles en degrés : 0 vers le bas, 90 vers l'avant, 180 vers le haut, -90 vers l'arrière.
@@ -174,19 +176,55 @@ const li=(a,b,c,w)=>`<path d="M${a.map(n1)}L${b.map(n1)}" stroke="${c}" stroke-w
 const pl=(p,c,w)=>`<path d="M${p.map(q=>q.map(n1)).join('L')}" stroke="${c}" stroke-width="${w}"/>`;
 const mi=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const balle=(x,y,r)=>r<5?`<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="#C9D84A" stroke="#7C8A1E" stroke-width="1"/>`:`<g transform="translate(${n1(x)} ${n1(y)})" fill="none" stroke="#5A2F12" stroke-width="1.100"><circle r="${r}" fill="#D9782D"/><path d="M-${r} 0h${2*r}M0-${r}v${2*r}M-${r*.7}-${r*.7}q${r*.8} ${r*.7} 0 ${r*1.4}M${r*.7}-${r*.7}q-${r*.8} ${r*.7} 0 ${r*1.4}"/></g>`;
-function tete(c,ang,face){const g=face?`<circle r="9.500" fill="${PEAU}"/><path d="M-9.500-1a9.500 9.500 0 0 1 19 0q-9.500-5-19 0z" fill="${NO}"/><path d="M-9.300-2q9.300-4.500 18.600 0" stroke="${OR}" stroke-width="2.200" fill="none"/><path d="M-3.500 2v.1M3.500 2v.1" stroke="${NO}" stroke-width="2.200"/><path d="M-2.500 5.500q2.500 1.600 5 0" stroke="${NO}" stroke-width="1.200" fill="none"/>`:`<path d="M8 -1l3.500 3.200-3.500 1.300z" fill="${PEAU}"/><circle r="9.500" fill="${PEAU}"/><path d="M8.500-4.500A9.500 9.500 0 1 0-6.500 7Q-3 2-2-3z" fill="${NO}"/><path d="M9-3.200L-8.500-3.800" stroke="${OR}" stroke-width="2.200"/><path d="M5 .600v.1" stroke="${NO}" stroke-width="2.200"/><path d="M5 5.300l3-.500" stroke="${NO}" stroke-width="1.200"/>`;return`<g transform="translate(${n1(c[0])} ${n1(c[1])}) rotate(${n1(ang)})" stroke-linecap="round">${g}</g>`}
-function objet(o,h,h2){const[x,y]=h.map(n1);return{haltere:`<path d="M${x-9} ${y}h18" stroke="${GRIS}" stroke-width="3"/><path d="M${x-9} ${y-5}v10M${x+9} ${y-5}v10" stroke="${NO}" stroke-width="5"/>`,telephone:`<rect x="${x}" y="${y-8}" width="7" height="13" rx="1.500" fill="${NO}"/>`,carnet:`<path d="M${x-6} ${y-1}l16-4 2 5-16 4z" fill="#fff" stroke="${NO}" stroke-width="1.200"/>`,gourde:`<rect x="${x-3}" y="${y-12}" width="8" height="15" rx="2" fill="#5E8CA8"/><rect x="${x-1}" y="${y-16}" width="4" height="4" fill="${NO}"/>`,pomme:`<circle cx="${x+3}" cy="${y-3}" r="4.500" fill="#B5442E"/>`,balle:balle(+x+3,+y,3.8)}[o]||''}
-function perso(t,E){const m=t.match(/^([a-zA-Z0-9]+)@(-?[\d.]+)(.*)$/),P=POSES[m[1]];if(!P)return null;const x=+m[2],o=m[3],g=o.includes('<')?-1:1,up=+(o.match(/\^(-?[\d.]+)/)||[0,0])[1],eq=o.includes('+')?'eq':o.includes('!')?'df':'toi',[C,C2,SH]=TR[eq],tenu=(o.match(/=([a-z]+)/)||[])[1];
+/* ---- Les joueurs ----
+   Six looks : peau, cheveux, coiffure, bandeau, manchon, chaussures. Un joueur garde le même look sur les deux dessins d'une fiche. */
+const LOOKS=[
+ {p:'#8D5636',c:'#1E1512',f:'afro',b:'#fff',m:1,s:'#D8452E'},
+ {p:'#E2A878',c:'#5A3420',f:'meche',s:'#2F6F8F'},
+ {p:'#6E4128',c:'#15100E',f:'locks',b:OR,s:'#F2F2F2'},
+ {p:'#B97A50',c:'#22150F',f:'queue',b:'#D8452E',s:'#7A4FA3'},
+ {p:'#A3683F',c:'#1A1210',f:'haut',m:1,s:'#E88A2A'},
+ {p:'#7C4A2E',c:'#1B1310',f:'chignon',b:OR,s:'#2E9C7A'}];
+const TRAIT='#1B1512';
+const teinte=(c,q)=>'#'+[1,3,5].map(i=>Math.max(0,Math.round(parseInt(c.slice(i,i+2),16)*q)).toString(16).padStart(2,'0')).join('');
+// Membre effilé de a (rayon p) à b (rayon q) ; droit = bout coupé net.
+const fuseau=(a,b,p,q,droit)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=-(b[1]-a[1])/d,v=(b[0]-a[0])/d,P=(c,r)=>`${n1(c[0]+u*r)} ${n1(c[1]+v*r)}`;
+ return`M${P(a,p)}L${P(b,q)}${droit?'L':`A${q} ${q} 0 0 0 `}${P(b,-q)}L${P(a,-p)}A${p} ${p} 0 0 0 ${P(a,p)}z`};
+// Le contour de toutes les formes d'abord, puis les couleurs : les articulations restent lisses.
+const formes=F=>`<path d="${F.map(f=>f[0]).join('')}" stroke="${TRAIT}" stroke-width="2.600" fill="${TRAIT}"/>`+F.map(f=>`<path d="${f[0]}" fill="${f[1]}"/>`).join('');
+const travers=(a,b,t,r,c,w)=>{const m=mi(a,b,t),d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=-(b[1]-a[1])/d*r,v=(b[0]-a[0])/d*r;return`<path d="M${n1(m[0]+u)} ${n1(m[1]+v)}L${n1(m[0]-u)} ${n1(m[1]-v)}" stroke="${c}" stroke-width="${w}" stroke-linecap="butt"/>`};
+function basket(f,ang,c){return`<g transform="translate(${f.map(n1)}) rotate(${n1(90-ang)})"><path d="M-4.800-6H3.800Q4.500-1.800 8-1 14.600 0 14.800 5.200H-5.400Q-6-1-4.800-6z" fill="${c}" stroke="${TRAIT}" stroke-width="1.300"/><path d="M-5.300 3.500H14.600V5.200H-5.300z" fill="#fff" stroke="${TRAIT}" stroke-width=".8"/><path d="M4.500-1.500L2.500 1.800M7-.500L5.400 2.200" stroke="#fff" stroke-width="1.100"/></g>`}
+function bras([e,c,h],K,q,t){const p=teinte(K.p,q),m=K.m&&t?teinte('#2A2A2A',q+.1):p;
+ return formes([[fuseau(e,c,5.2,4.3),p],[fuseau(c,h,4.3,3.1),m],[fuseau(h,pt(h,2.500,Math.atan2(h[0]-c[0],h[1]-c[1])/R),4,3.600),p]])+(m!==p?`<path d="${fuseau(mi(e,c,.62),c,4.6,4.3)}" fill="${m}"/>`:travers(c,h,.78,3.500,K.eq[1],2.600))}
+function jambe([a,k,f],ang,K,q){const p=teinte(K.p,q),o=teinte(K.eq[2],q),g=mi(a,k,.84);
+ return formes([[fuseau(a,k,7,5.4),p],[fuseau(k,f,5.4,3.6),p],[fuseau(mi(k,f,.5),f,4.700,4,1),teinte('#FFFFFF',q)]])+travers(k,f,.6,4.500,K.eq[1],1.600)+basket(f,ang,teinte(K.s,q))+formes([[fuseau(a,g,8.2,8.6,1),o]])+travers(a,k,.78,8.400,teinte(K.eq[3],q),2)}
+const visage={
+ cote:K=>`<path d="M8.200 1.400q2.600 2.300.300 3.100" stroke="${teinte(K.p,.6)}" stroke-width="1.200"/><ellipse cx="3.300" cy="-.200" rx="2.100" ry="2.600" fill="#fff"/><ellipse cx="8.600" cy="-.200" rx="1.500" ry="2.400" fill="#fff"/><circle cx="4" cy="0" r="1.400" fill="${TRAIT}"/><circle cx="8.900" cy="0" r="1.200" fill="${TRAIT}"/><path d="M.900-3.400l4.300.900M7.300-2.500l2.900-.700" stroke="${TRAIT}" stroke-width="1.700"/><path d="M3.400 6.300q3 2 5.200-.200" stroke="${TRAIT}" stroke-width="1.300"/>`,
+ face:K=>`<path d="M-.800 3.700q1 .800 2 0" stroke="${teinte(K.p,.6)}" stroke-width="1.200"/><ellipse cx="-4" cy="0" rx="2.100" ry="2.600" fill="#fff"/><ellipse cx="4" cy="0" rx="2.100" ry="2.600" fill="#fff"/><circle cx="-3.700" cy=".200" r="1.400" fill="${TRAIT}"/><circle cx="3.700" cy=".200" r="1.400" fill="${TRAIT}"/><path d="M-6.500-3.400l4.400.900M6.500-3.400l-4.400.900" stroke="${TRAIT}" stroke-width="1.700"/><path d="M-3 6.600q3 2.200 6 0" stroke="${TRAIT}" stroke-width="1.300"/>`};
+function tete(c,ang,face,K){const co=`fill="${K.c}" stroke="${TRAIT}" stroke-width="1.200"`,r=(x,y,q)=>`<circle cx="${x}" cy="${y}" r="${q}" ${co}/>`;
+ const mch=(L,w)=>L.map(l=>`<path d="${l}" stroke="${TRAIT}" stroke-width="${w+1.600}"/>`).join('')+L.map(l=>`<path d="${l}" stroke="${K.c}" stroke-width="${w}"/>`).join('');
+ const arriere={afro:face?r(0,-4,15):r(-2,-4,14.5),locks:mch(face?['M-9-6Q-14-2-12.500 7','M9-6Q14-2 12.500 7']:['M-5-7Q-13-4-12 8','M-7-9Q-17-5-15.500 5','M-2-3Q-8 0-8 10'],3.600),queue:face?mch(['M-9-7Q-17-6-15 5','M9-7Q17-6 15 5'],3.800):mch(['M-9-6Q-19-8-18 6','M-18 6l-.500 3'],4.600),chignon:face?r(0,-15,5.5):r(-8,-12,5.5)}[K.f]||'';
+ const calotte=face?'M-11 1.500C-13-9-7-12.800 0-12.800S13-9 11 1.500Q10-5 5.500-6.300 0-7.400-5.500-6.300-10-5-11 1.500z':'M-10.500 4C-13.500-7-7-12.800 1-12.600 8-12.400 11.800-8 10.900-4.200Q5-7.500-1.200-5.900-2.500-3-3-1.200-6-2-6.800 2.500-8 6-10.500 4z';
+ const dessus={haut:face?'M-10.500-5V-16Q0-20 10.500-16V-5Q0-8-10.500-5z':'M-10.800-4L-10-16.500Q1-20 11-15.500L10.900-4.500Q4-7.500-10.800-4z',meche:face?'M-11-3Q-13-14-2-15.500 10-17 11.500-6 5-5 1-9-3-4-11-3z':'M-10-5Q-11-15 0-15.500 10-17.500 14-10 9-10 10.500-5 4-9-10-5z'}[K.f];
+ return`<g transform="translate(${n1(c[0])} ${n1(c[1])}) rotate(${n1(ang)})">${K.couche?'':arriere}${face?`<circle cx="-10.500" cy="1.500" r="2.600" fill="${K.p}" stroke="${TRAIT}" stroke-width="1.200"/><circle cx="10.500" cy="1.500" r="2.600" fill="${K.p}" stroke="${TRAIT}" stroke-width="1.200"/>`:''}<path d="M-10.800-2C-10.800-9-6-11.800 0-11.800S10.900-9 10.900-2 8 11 1.500 11-10.800 6-10.800-2z" fill="${K.p}" stroke="${TRAIT}" stroke-width="1.300"/>${visage[face?'face':'cote'](K)}<path d="${calotte}" ${co}/>${dessus?`<path d="${dessus}" ${co}/>`:''}${face?'':`<circle cx="-4" cy="2" r="2.600" fill="${K.p}" stroke="${TRAIT}" stroke-width="1.100"/>`}${K.b?`<path d="${face?'M-11-3.500Q0-8.500 11-3.500':'M-11-2.500Q0-8.500 11-4.500'}" stroke="${TRAIT}" stroke-width="4.600" stroke-linecap="butt"/><path d="${face?'M-11-3.500Q0-8.500 11-3.500':'M-11-2.500Q0-8.500 11-4.500'}" stroke="${K.b}" stroke-width="3.200" stroke-linecap="butt"/>`:''}</g>`}
+// Le logo de l'académie sur le maillot (dans le bon sens même quand le joueur regarde à gauche) ; un numéro pour l'adversaire.
+const ecusson=(c,ang,K,g,t)=>`<g transform="translate(${c.map(n1)}) rotate(${n1(ang)}) scale(${g} 1)">${K.num?`<text y="${n1(t*.36)}" text-anchor="middle" font-size="${t}" font-weight="800" fill="#fff" stroke="none">${K.num}</text>`:`<image href="img/logo-maillot.webp" x="${-t/2}" y="${n1(-t*.43)}" width="${t}" height="${n1(t*.86)}"/>`}</g>`;
+function objet(o,h,h2){const[x,y]=h.map(n1);return{haltere:`<path d="M${x-11} ${y}h22" stroke="${GRIS}" stroke-width="3"/><path d="M${x-11} ${y-5}v10M${x+11} ${y-5}v10" stroke="${NO}" stroke-width="6"/>`,telephone:`<rect x="${x+1}" y="${y-13}" width="8" height="15" rx="1.800" fill="${NO}"/><path d="M${x+3} ${y-10.500}h4v8h-4z" fill="#8FC3DE"/>`,carnet:`<path d="M${x-4} ${y-1}l19-5 2.500 6-19 5z" fill="#fff" stroke="${NO}" stroke-width="1.200"/>`,gourde:`<rect x="${x-3}" y="${y-12}" width="8" height="15" rx="2" fill="#5E8CA8"/><rect x="${x-1}" y="${y-16}" width="4" height="4" fill="${NO}"/>`,pomme:`<circle cx="${x+3}" cy="${y-3}" r="4.500" fill="#B5442E"/>`,balle:balle(+x+3,+y,3.8)}[o]||''}
+function perso(t,E){const m=t.match(/^([a-zA-Z0-9]+)@(-?[\d.]+)(.*)$/),P=POSES[m[1]];if(!P)return null;const x=+m[2],o=m[3],g=o.includes('<')?-1:1,up=+(o.match(/\^(-?[\d.]+)/)||[0,0])[1],eq=o.includes('+')?'eq':o.includes('!')?'df':'toi',tenu=(o.match(/=([a-z]+)/)||[])[1];
+ const K={...LOOKS[(E.look+(eq==='toi'?(o.includes('%')?5:0):eq==='eq'?1+E.nbEq++*2:2+E.nbDf++*2))%6],eq:EQ[eq],couche:/^(dos(Genoux|Oppose|Plat|Ballon|Lance|Mur)|pont|allonge)$/.test(m[1]),num:eq==='df'?[4,12,8][E.nbDf%3]:0},M=K.eq[0];
  let s='',mains=[],bas,pts=[];
- if(P.F===2){const y=P.bas?-9:0,e=[34,-6],sh=[34,-24+y*-.3],h=[4,P.bas?-8:-17],pi=[-46,-5];s=li(h,mi(h,pi,.5),SH,14)+li(mi(h,pi,.45),pi,PEAU,9)+li(pi,[pi[0]-3,pi[1]-8],'#F7F3EB',7)+li(sh,e,PEAU,7)+li(e,[50,-4],PEAU,7)+li(sh,h,C,18)+(P.bas?li(sh,[14,-14],PEAU,7):li(sh,[34,-58],PEAU,7))+tete([49,sh[1]-4],78,1);bas=0;mains=[[34,-58],[34,-58]];pts=[[-50,-12],[62,-26],[0,0]]}
- else if(P.F){const hy=0,sh=[[-11,-34],[11,-34]],hp=[[-6,0],[6,0]],J=[P.k,P.j].map((q,i)=>{const d=i?1:-1,k=pt(hp[i],L.C,q[0]*d),f=pt(k,L.J,q[1]*d);return[hp[i],k,f,d]}),A=[P.b,P.a].map((q,i)=>{const d=i?1:-1,c=pt(sh[i],L.U,q[0]*d),h=pt(c,L.F,q[1]*d);return[sh[i],c,h]});bas=Math.max(J[0][2][1],J[1][2][1])+5;
-  J.forEach(([a,k,f,d])=>{s+=pl([a,k,f],PEAU,9)+li(a,mi(a,k,.72),SH,13)+li(mi(k,f,.72),f,'#fff',8)+li([f[0]-d,f[1]+2],[f[0]+d*6,f[1]+3],NO,7)});
-  s+=`<path d="M-13 -35Q0-40 13-35L9 2H-9z" fill="${C}" stroke="${C}" stroke-width="5" stroke-linejoin="round"/>${eq==='eq'?'<path d="M-15-35L-11 4H11L15-35" stroke="#B9B09B" stroke-width="1" fill="none"/>':''}<path d="M0-38v-6" stroke="${PEAU}" stroke-width="7"/>`;A.forEach(q=>{s+=pl(q,PEAU,7)+li(q[0],mi(q[0],q[1],.3),C2,8)});s+=tete([0,-50+(P.bas||0)*.4],0,1);mains=[A[1][2],A[0][2]];pts=[J[0][2],J[1][2],J[0][1],J[1][1],[0,-54]]}
- else{const h=[0,0],n=pt(h,-L.T,-P.T),nn=pt(h,-(L.T-4),-P.T),ha=P.T+(P.H||0),tc=pt(n,-13,-(P.T+(P.H||0)*.6));
-  const jb=q=>{const k=pt(h,L.C,q[0]),f=pt(k,L.J,q[1]),ta=q[2]===undefined?90:q[2],p=pt(f,L.P,ta);return[k,f,p]},br=q=>{const c=pt(nn,L.U,q[0]);return[nn,c,pt(c,L.F,q[1])]};
-  const jn=jb(P.j),jf=jb(P.k),an=br(P.a),af=br(P.b);bas=Math.max(...[...jn,...jf].map(p=>p[1]+4.5),h[1]+8,n[1]+9,tc[1]+10,...[an,af].flatMap(a=>[a[1][1]+3.5,a[2][1]+3.5]));
-  const jambe=([k,f,p],c,d)=>pl([h,k,f],c,9)+li(h,mi(h,k,.72),d?'#000':SH,13)+(d?`<g opacity=".25">${li(h,mi(h,k,.72),'#fff',13)}</g>`:'')+li(mi(k,f,.72),f,d?'#ddd':'#fff',8)+li(f,p,NO,7.5);
-  s=pl(af,PEAU2,7)+li(af[0],mi(af[0],af[1],.35),C2,8)+jambe(jf,PEAU2,1)+jambe(jn,PEAU,0)+li(n,tc,PEAU,7)+li(mi(h,nn,.22),nn,eq==='eq'?'#B9B09B':C,19)+(eq==='eq'?li(mi(h,nn,.22),nn,C,17):'')+li(h,mi(h,nn,.04),SH,17)+tete(tc,ha,0)+'@@'+pl(an,PEAU,7)+li(an[0],mi(an[0],an[1],.35),C2,8);mains=[an[2],af[2]];pts=[h,nn,tc,...jn,...jf,an[1],af[1]];
+ if(P.F===2){const y=P.bas?-9:0,e=[34,-6],sh=[34,-24+y*-.3],h=[4,P.bas?-9:-17],pi=[-46,-6],ge=mi(h,pi,.5);
+  s=jambe([h,ge,pi],178,K,.85)+jambe([h,ge,[pi[0],pi[1]-1]],178,K,1)+bras([sh,e,[50,-4]],K,1)+formes([[fuseau(h,sh,9.500,10.500),M]])+ecusson(mi(h,sh,.52),78,K,g,17)+(P.bas?bras([sh,[24,-17],[14,-13]],K,1,1):bras([sh,[34,sh[1]-17],[34,-58]],K,1,1))+tete([53,sh[1]-4],78,1,K);bas=0;mains=[[34,-58],[34,-58]];pts=[[-50,-12],[66,-30],[0,0]]}
+ else if(P.F){const sh=[[-13,-32],[13,-32]],hp=[[-6,0],[6,0]],J=[P.k,P.j].map((q,i)=>{const d=i?1:-1,k=pt(hp[i],L.C,q[0]*d),f=pt(k,L.J,q[1]*d);return[hp[i],k,f,d]}),A=[P.b,P.a].map((q,i)=>{const d=i?1:-1,c=pt(sh[i],L.U,q[0]*d),h=pt(c,L.F,q[1]*d);return[sh[i],c,h]});bas=Math.max(J[0][2][1],J[1][2][1])+5.4;
+  J.forEach(([a,k,f,d])=>{s+=d<0?jambe([a,k,f],-70,K,1).replace(/(<g transform="translate\([^)]*\)) rotate\([^)]*\)/,'$1 scale(-.8 1)'):jambe([a,k,f],90,K,1).replace(/(<g transform="translate\([^)]*\)) rotate\([^)]*\)/,'$1 scale(.8 1)')});
+  s+=`<path d="M-4-42V-33H4V-42z" fill="${teinte(K.p,.85)}" stroke="${TRAIT}" stroke-width="1.300"/><path d="M-12.500-36L-6.500-38Q0-30 6.500-38L12.500-36Q9.500-29 13-23L11.500 3H-11.500L-13-23Q-9.500-29-12.500-36z" fill="${M}" stroke="${TRAIT}" stroke-width="1.300"/><path d="M-6.500-38Q0-30 6.500-38M-12.500-36Q-9.500-29-13-23M12.500-36Q9.500-29 13-23M-11.500 1.500H11.500" stroke="${K.eq[1]}" stroke-width="2"/>`+ecusson([0,-16],0,K,g,21);
+  A.forEach(q=>s+=bras(q,K,1,q===A[1]));s+=tete([0,-52+(P.bas||0)*.4],0,1,K);mains=[A[1][2],A[0][2]];pts=[J[0][2],J[1][2],J[0][1],J[1][1],[0,-62],[0,-52]]}
+ else{const h=[0,0],n=pt(h,-L.T,-P.T),nn=pt(h,-(L.T-4),-P.T),ha=P.T+(P.H||0),tc=pt(n,-13.500,-(P.T+(P.H||0)*.6));
+  const jb=q=>{const k=pt(h,L.C,q[0]),f=pt(k,L.J,q[1]),ta=q[2]===undefined?90:q[2],p=pt(f,L.P,ta);return[k,f,p,ta]},br=q=>{const c=pt(nn,L.U,q[0]);return[nn,c,pt(c,L.F,q[1])]};
+  const jn=jb(P.j),jf=jb(P.k),an=br(P.a),af=br(P.b),pied=q=>Math.max(q[0][1]+5.4,...[[-5,5.2],[14,5.2],[-4.800,-6]].map(([x,y])=>{const t=(90-q[3])*R;return q[1][1]+x*Math.sin(t)+y*Math.cos(t)}));
+  bas=Math.max(pied(jn),pied(jf),h[1]+8.6,n[1]+10,tc[1]+12,...[an,af].flatMap(a=>[a[1][1]+4.2,a[2][1]+4]));
+  s=bras(af,K,.8)+jambe([h,jf[0],jf[1]],jf[3],K,.78)+formes([[fuseau(n,tc,4.500,4.500),teinte(K.p,.82)]])+formes([[fuseau(h,nn,8.4,9.4),M]])+jambe([h,jn[0],jn[1]],jn[3],K,1)+ecusson(pt(mi(h,nn,.56),.5,90-P.T),P.T,K,g,17)+tete(tc,ha,0,K)+'@@'+`<circle cx="${n1(nn[0])}" cy="${n1(nn[1])}" r="6.600" fill="${K.eq[1]}" stroke="${TRAIT}" stroke-width="1"/>`+bras(an,K,1,1);mains=[an[2],af[2]];
+  pts=[h,nn,tc,pt(tc,-7,-ha),jn[0],jf[0],...[jn,jf].map(q=>pt(q[1],6,q[3])),an[1],af[1]];
  }
  const k=E.k,oy=SOL-up-bas*k,W=p=>[x+g*k*p[0],oy+k*p[1]];let b='',av='';
  if(/\*/.test(o)){const c=mi(mains[0],mains[1],.5),un=/UneMain|dos$|dribble|lance/.test(m[1]),q=un?mains[0]:c,d=Math.hypot(mains[0][0]-mains[1][0],mains[0][1]-mains[1][1]);b=balle(q[0]+(un?5:4),q[1]+(m[1].startsWith('dos')?-9:un&&q[1]<-40?-8:0),8.5)}
@@ -195,7 +233,7 @@ function perso(t,E){const m=t.match(/^([a-zA-Z0-9]+)@(-?[\d.]+)(.*)$/),P=POSES[m
  else if(tenu==='altere2'){b+=objet('haltere',mains[0])}
  else if(tenu)b+=objet(tenu,mains[0],mains[1]);
  s=s.includes('@@')?s.replace('@@',b):s+b;
- E.mains.push(W(mains[0]),W(mains[1]));pts.concat(mains).forEach(p=>{const[u,v]=W(p);cadre(E,u-9*k,v-9*k,u+9*k,v+9*k)});if(/[*~]/.test(o))mains.forEach(p=>{const[u,v]=W(p);cadre(E,u-14*k,v-14*k,u+14*k,v+4*k)});
+ E.mains.push(W(mains[0]),W(mains[1]));pts.concat(mains).forEach(p=>{const[u,v]=W(p);cadre(E,u-12*k,v-12*k,u+12*k,v+12*k)});if(/[*~]/.test(o))mains.forEach(p=>{const[u,v]=W(p);cadre(E,u-14*k,v-14*k,u+14*k,v+4*k)});
  return`<g transform="translate(${n1(x)} ${n1(oy)}) scale(${n1(g*k*100)/100} ${k})" fill="none" stroke-linecap="round" stroke-linejoin="round">${s}</g>`}
 const PROPS={
  panier:x=>`<path d="M${x+14} ${SOL}V20" stroke="${GRIS}" stroke-width="5"/><path d="M${x+10} 8v34" stroke="${NO}" stroke-width="4"/><path d="M${x-14} 36h22" stroke="#D9782D" stroke-width="3.500"/><path d="M${x-13} 38l4 15h9l4-15M${x-7} 38l5 15M${x+1} 38l-5 15" stroke="${GRIS}" stroke-width="1.200"/>`,
@@ -228,7 +266,7 @@ const TAILLE={panier:[18,160],mur:[14,150],plot:[9,18],marche:[23,18],banc:[27,2
 const cadre=(E,a,b,c,d)=>{const B=E.box;B[0]=Math.min(B[0],a);B[1]=Math.min(B[1],b);B[2]=Math.max(B[2],c);B[3]=Math.max(B[3],d)};
 const fl=(a,b,c,d,col,x)=>{const t=Math.atan2(d-b,c-a),q=8,p1=[c-q*Math.cos(t-.5),d-q*Math.sin(t-.5)],p2=[c-q*Math.cos(t+.5),d-q*Math.sin(t+.5)],e=[c-5*Math.cos(t),d-5*Math.sin(t)];return`<path d="M${a} ${b}L${e.map(n1)}" stroke="${col}" stroke-width="3" ${x||''}/><path d="M${c} ${d}L${p1.map(n1)}L${p2.map(n1)}z" fill="${col}"/>`};
 const MVT='#2F6F8F';
-function plan(t){const E={k:1,mains:[],box:[999,SOL-60,-999,SOL]};let fond='',corps='',dev='';const T=t.trim().split(/\s+/);T.forEach(w=>{if(w.startsWith('taille@'))E.k=+w.slice(7)});
+function plan(t,look=0){const E={k:1,look,nbEq:0,nbDf:0,mains:[],box:[999,SOL-60,-999,SOL]};let fond='',corps='',dev='';const T=t.trim().split(/\s+/);T.forEach(w=>{if(w.startsWith('taille@'))E.k=+w.slice(7)});
  T.forEach(w=>{const i=w.indexOf('@'),n=i<0?w:w.slice(0,i),v=i<0?'':w.slice(i+1);
   if(n==='taille')return;if(POSES[n]&&!v.includes(',')){corps+=perso(w,E);return}
   if(PROPS[n]){fond+=PROPS[n](+v||0);const q=TAILLE[n];if(n==='lit')cadre(E,14,SOL-54,184,SOL);else if(q)cadre(E,+v-q[0],SOL-q[1],+v+q[0],SOL);return}
@@ -238,20 +276,20 @@ function plan(t){const E={k:1,mains:[],box:[999,SOL-60,-999,SOL]};let fond='',co
   else if(n==='tir')dev+=`<path d="M${a[0]} ${a[1]}Q${(a[0]+a[2])/2} ${Math.min(a[1],a[3])-24} ${a[2]} ${a[3]}" stroke="#B5702A" stroke-width="2.500" stroke-dasharray="6 5"/>`;
   else if(n==='rond'){const[x,y,r]=a,ry=a[3]||r*.4;dev+=`<path d="M${x+r} ${y}A${r} ${ry} 0 1 1 ${x+r*.5} ${n1(y-ry*.87)}" stroke="${MVT}" stroke-width="2.800"/>`+`<path d="M${n1(x+r*.5-7)} ${n1(y-ry*.87-5)}l9 4-8 6z" fill="${MVT}"/>`}
   else if(n==='trait')dev+=`<path d="M${a[0]} ${a[1]}L${a[2]} ${a[3]}" stroke="#3FA36B" stroke-width="3.500"/>`;
-  else if(n==='dit'){const p=v.split(','),m=p.slice(2).join(',').replace(/_/g,' '),W=Math.max(24,m.length*7+14),x=+p[0]-W/2,y=+p[1];cadre(E,x-3,y-3,x+W+3,SOL);dev+=`<path d="M${+p[0]-4} ${y+18}l2 9 7-9z" fill="#fff"/><rect x="${x}" y="${y}" width="${W}" height="20" rx="9" fill="#fff"/><text x="${x+W/2}" y="${y+14.5}" text-anchor="middle" font-size="12" font-weight="700" fill="${NO}" stroke="none">${m}</text>`}
+  else if(n==='dit'){const p=v.split(','),m=p.slice(2).join(',').replace(/_/g,' '),W=Math.max(24,m.length*7+14),x=+p[0]-W/2,y=+p[1]-8;cadre(E,x-3,y-3,x+W+3,SOL);dev+=`<path d="M${+p[0]-4} ${y+18}l2 9 7-9z" fill="#fff"/><rect x="${x}" y="${y}" width="${W}" height="20" rx="9" fill="#fff"/><text x="${x+W/2}" y="${y+14.5}" text-anchor="middle" font-size="12" font-weight="700" fill="${NO}" stroke="none">${m}</text>`}
   else if(n==='bois')dev+=li([a[0],a[1]],[a[2],a[3]],'#8B5A2B',3.500);
   else if(n==='sangle'){const h=E.mains[0];dev+=li(h,[a[0],70],'#B5442E',2.500)}
   else if(n==='bande'){const M=E.mains;dev+=`<path d="M${M[0].map(n1)}L${M[1].map(n1)}" stroke="#3FA36B" stroke-width="3.500"/>`}
   else console.warn('dessin : mot inconnu',w)});
  return{dedans:`<path d="M-200 ${SOL+1.5}h600" stroke="#CDBF9F" stroke-width="3"/>${fond}${corps}${dev}`,box:E.box}}
 // Les deux images d'une fiche gardent la même échelle, cadrée au plus près des personnages.
-function images(a,b){const P=[plan(a),plan(b)],w=Math.max(120,...P.map(({box:q})=>Math.max(q[2]-q[0]+10,(SOL-q[1]+15)/.89))),h=w*.89;
+function images(a,b,id=''){const look=[...id].reduce((t,c)=>t*7+c.charCodeAt(0),3)%6,P=[plan(a,look),plan(b,look)],w=Math.max(120,...P.map(({box:q})=>Math.max(q[2]-q[0]+10,(SOL-q[1]+15)/.89))),h=w*.89;
  return P.map(({dedans,box:q})=>`<svg viewBox="${[(q[0]+q[2]-w)/2,SOL+10-h,w,h].map(n1).join(' ')}" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${dedans}</svg>`)}
 window.PL_DESSIN={POSES,PROPS,images};
 // Les deux dessins d'une fiche. La version « _j » est celle des moins de 14 ans quand le geste change.
-window.dessins=(id,jeune)=>{const d=jeune&&PL_DESSINS[id+'_j']||PL_DESSINS[id];if(!d)return'';const I=images(d[1],d[3]);return`<div class="dess">${I.map((g,i)=>`<figure>${g}<figcaption><b>${i+1}</b>${d[i*2]}</figcaption></figure>`).join('')}</div>`};
+window.dessins=(id,jeune)=>{const d=jeune&&PL_DESSINS[id+'_j']||PL_DESSINS[id];if(!d)return'';const I=images(d[1],d[3],id);return`<div class="dess">${I.map((g,i)=>`<figure>${g}<figcaption><b>${i+1}</b>${d[i*2]}</figcaption></figure>`).join('')}</div>`};
 // Le second dessin seul, en vignette dans les listes.
-window.vignette=(id,jeune)=>{const d=jeune&&PL_DESSINS[id+'_j']||PL_DESSINS[id];return d?`<span class="vig">${images(d[3],d[3])[0]}</span>`:''};
+window.vignette=(id,jeune)=>{const d=jeune&&PL_DESSINS[id+'_j']||PL_DESSINS[id];return d?`<span class="vig">${images(d[3],d[3],id)[0]}</span>`:''};
 })();
 
 /* Chaque fiche : légende 1, scène 1, légende 2, scène 2. */
@@ -314,12 +352,12 @@ de9:['Attends, pieds au sol','pret@130< dribbleCourse@45+~','Saute droit, bras v
 de10:['Montre le ballon et ton joueur','menace@22+* deuxDirections@100 pret@180+< taille@.85','La passe part : ajuste ta place','glisse@95 passe@30,30,170,30 va@120,150,165,150'],
 de11:['Montre-toi d’un pas','dribble@40+~ defense@105< dit@120,30,J’aide_!','Reviens vite vers ton joueur','course@85 recoit@180+< va@118,140,150,140 dit@80,20,Je_l’ai_!'],
 de12:['Annonce l’écran','dribble@30+~ ecran@85+< parle@145< dit@145,14,Écran_! taille@.85','Passe au-dessus, puis reviens','dribble@130+~ defense@80 ecran@28+ va@62,40,120,40 taille@.85'],
-de13:['Bougez tous à chaque passe','passe@25+* defense@75< defense@120 recoit@180+< taille@.75','Une aide, une reprise','dribble@50+~ defense@105< defense@165< va@160,30,120,30 taille@.8'],
+de13:['Bougez tous à chaque passe','passe@25+* defense@75< defense@120% recoit@180+< taille@.75','Une aide, une reprise','dribble@50+~ defense@105< defense@165<% va@160,30,120,30 taille@.8'],
 de14:['Au tir, trouve ton joueur','regarde@80 pret@140!< dit@90,14,Tir_!','Ferme avec ton dos, puis saute','pousse@50! rebond@105^14 ballon@125,22'],
 de15:['Pars dès le tir, feinte','armer@30+* depart@95 defense@180!<','Reprends, ne redescends pas','menton@95* panier@165 defense@45!'],
 de16:['Au tir du coach, chacun bloque','dos@110 pousse@55! panier@175','Sortez le ballon, repli','passe@50* recoit@165+< passe@92,96,140,96'],
 /* ---- Mental sur le terrain ---- */
-mt1:['Tir raté : souffle longuement','respire@100 dit@135,30,Pffff…','Dis ton mot, repars défendre','defense@95 dit@110,30,Suivante_!'],
+mt1:['Tir raté : souffle longuement','respire@100 dit@150,30,Pffff…','Dis ton mot, repars défendre','defense@95 dit@110,30,Suivante_!'],
 mt2:['Le coach corrige un point','parle@50+ debout@140< dit@70,14,Plus_bas','Redis-le avec tes mots','debout@50+ parle@140< dit@120,14,Je_fléchis_plus'],
 mt3:['Annonce ce que tu vois','defense@80 dit@110,30,Écran_à_droite_!','Un mot utile après une erreur','parle@60 debout@140+< dit@80,14,On_continue_!'],
 mt4:['Ouvert dans ta zone','recoit@50 passe@150,96,98,96 passeDebout@185+<*','Tire, sans attendre','panier@170 tir@50*^10 tir@74,26,158,30'],
@@ -427,11 +465,11 @@ ti11:['Feinte de tir','armer@60* mainHaute@150!<^8','Un dribble de côté, puis 
 ti12:['Passe au ras de l’écran','dribble@60~ ecran@110+< va@80,30,150,30','Arrête-toi, monte droit','panier@170 tir@60*^14'],
 ti13:['Il arrive, main haute','armer@50* mainHaute@130!< va@115,150,90,150','Yeux sur le cercle, tire','panier@172 tir@40*^10 mainHaute@105!< tir@64,26,160,30'],
 ti14:['Cours, puis souffle','course@55 souffleBas@145 dit@165,30,Pffff…','Tire sans te presser','panier@170 fige@55 tir@79,38,158,30'],
-ti15:['Jambes prêtes avant la passe','mainsPretes@55 passe@180,92,100,92','Le ballon part avant deux','panier@170 tir@50*^10 dit@16,14,Un…'],
+ti15:['Jambes prêtes avant la passe','mainsPretes@55 passe@180,92,100,92','Le ballon part avant deux','panier@170 tir@50*^10 dit@6,20,Un…'],
 ti16:['Invente un score serré','panier@168 debout@55* dit@65,14,–1_point','Ta routine, deux lancers','panier@168 fige@55 ligne@80 tir@78,38,156,30'],
-ti17:['Réussi : plus un','panier@168 fige@55 tir@78,38,156,30 dit@40,14,+_1','Raté : moins deux','panier@168 debout@55 ballon@120,150 dit@50,14,–_2'],
+ti17:['Réussi : plus un','panier@168 fige@55 tir@78,38,156,30 dit@28,8,+_1','Raté : moins deux','panier@168 debout@55 ballon@120,150 dit@50,8,–_2'],
 ti18:['Commence dans le coin','panier@170 armer@45* plot@95 plot@125','Tu marques : avance d’une place','marcher@90 plot@30 plot@160 va@115,130,148,130'],
-ti19:['Réussi : un point pour toi','panier@168 fige@55 tir@78,38,156,30 dit@40,14,1_à_0','Raté : deux points pour lui','debout@60 brasHauts@140! dit@100,14,1_à_2'],
+ti19:['Réussi : un point pour toi','panier@168 fige@55 tir@78,38,156,30 dit@24,8,1_à_0','Raté : deux points pour lui','debout@60 brasHauts@140! dit@100,14,1_à_2'],
 ti20:['Une file de chaque équipe','panier@172 armer@95* debout@50+ debout@18+ taille@.9','Rebond, passe au suivant','passe@135<* recoit@40+ passe@96,96,68,96'],
 ti21:['Dix tirs par position','panier@170 tir@50*^10 tir@74,26,158,30','Note réussis et tentés','regarde@95=telephone dit@125,20,6_sur_10'],
 /* ---- Attaque ---- */
@@ -463,6 +501,6 @@ jc7:['Viens chercher le ballon','recoit@60 passeDebout@125+<*','Tire, attaque ou
 jc8:['Rebond, passe à l’aile','menton@40* recoit@165+< passe@75,80,140,90','Courez larges, chacun son couloir','course@30+ dribbleCourse@95~ course@165+ taille@.8'],
 jc9:['Attaquez à trois contre deux','dribble@30~ recoit@85+ defense@140!< defense@178!< taille@.8','Ballon perdu : tu défends','course@120< va@85,140,30,140'],
 jc10:['Regarde avant de dribbler','menace@60* defense@125!< defense@165!< taille@.9','Attire deux joueurs, passe','passe@25* defense@75!< defense@110!< recoit@178+< passe@58,50,162,50 taille@.8'],
-jc11:['Le coach choisit un thème','parle@40+ debout@110< debout@150< dit@60,14,Une_coupe_! taille@.95','Avec le thème : trois points','panier@168 doublePas@105*^18 dit@50,20,+_3'],
+jc11:['Le coach choisit un thème','parle@40+ debout@110< debout@150<% dit@60,14,Une_coupe_! taille@.95','Avec le thème : trois points','panier@168 doublePas@105*^18 dit@50,20,+_3'],
 jc12:['Vingt secondes pour choisir','parle@50 debout@115+< debout@155+< dit@70,14,On_joue_l’écran taille@.95','Jouez la minute en vrai','dribble@50~ defense@115!< recoit@172+< dit@100,14,0:59 taille@.85']
 };
